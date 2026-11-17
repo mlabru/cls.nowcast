@@ -68,7 +68,7 @@ def _project(fpth_tmp: pathlib.Path, fi_rc: int = 0) -> pathlib.Path:
     lpth_proj = fpth_tmp / "proj"
     (lpth_proj / "apps").mkdir(parents=True)
 
-    for ls_file in (CS_SCRIPT, "nwc_cfg.sh", "nwc_common.sh", "cls_common.sh"):
+    for ls_file in (CS_SCRIPT, "nwc_cfg.sh", "nwc_common.sh"):
         shutil.copy(MPTH_ROOT / ls_file, lpth_proj / ls_file)
     (lpth_proj / "apps" / "nwcConvert.py").write_text(CS_STAGE.format(rc=fi_rc))
 

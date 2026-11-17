@@ -88,7 +88,7 @@ def _project(fpth_tmp: pathlib.Path, fi_rc_interp: int = 0, fi_rc_seq: int = 0) 
     lpth_proj = fpth_tmp / "proj"
     (lpth_proj / "apps").mkdir(parents=True)
 
-    for ls_file in (CS_SCRIPT, "nwc_cfg.sh", "nwc_common.sh", "cls_common.sh"):
+    for ls_file in (CS_SCRIPT, "nwc_cfg.sh", "nwc_common.sh"):
         shutil.copy(MPTH_ROOT / ls_file, lpth_proj / ls_file)
 
     for ls_name, li_rc in (("nwcInterpolate", fi_rc_interp), ("nwcSequences", fi_rc_seq)):
