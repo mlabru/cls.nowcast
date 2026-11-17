@@ -6,6 +6,8 @@ Copyright (c) 1995-2026, Instituto de Controle do Espaço Aéreo
 conftest
 fixtures compartilhadas pela suite de testes.
 
+2026.nov  mlabru  mem_db migra o banco (cls_common.dbase.schema) antes do
+                  create_schema, que não cria mais tabelas
 2026.out  mlabru  isolated_env (autouse): sem NWC_*/MET_* herdados do shell
                   (um env.sh do tst_env sourceado mudaria os caminhos do
                   config.ini e ligaria a trava CLS_ENV=test)
@@ -41,6 +43,32 @@ import sqlite3
 import numpy as np
 # pytest
 import pytest
+
+# < ambiente cls >─────────────────────────────────────────────────────────────────────
+
+# a suíte não depende do cls.env de quem a roda (~/.config/cls/cls.env): os
+# scripts shell testados herdam este ambiente e não carregam nada de lá
+os.environ["CLS_ENV_FILE"] = os.devnull
+
+# cls_common.sh: CLS_LIB do ambiente ou, no checkout de desenvolvimento, o
+# repo cls.common irmão (<raiz>/cls.common, com o projeto em
+# <raiz>/<nn>.<proj>/cls.<proj>)
+os.environ.setdefault("CLS_LIB", str(pathlib.Path(__file__).resolve().parents[3]
+                                     / "cls.common" / "bash"))
+
+# pacote Python comum (cls_common): CLS_PYLIB do ambiente ou o cls.common
+# irmão -- no sys.path desta suíte e no PYTHONPATH dos subprocessos (os
+# scripts shell o recebem de novo por cls_setup_pythonpath, sem repetir)
+os.environ.setdefault("CLS_PYLIB", str(pathlib.Path(__file__).resolve().parents[3]
+                                       / "cls.common" / "python"))
+if os.environ["CLS_PYLIB"] not in sys.path:
+    sys.path.insert(0, os.environ["CLS_PYLIB"])
+if os.environ["CLS_PYLIB"] not in os.environ.get("PYTHONPATH", "").split(":"):
+    os.environ["PYTHONPATH"] = ":".join(filter(None, (os.environ["CLS_PYLIB"],
+                                                      os.environ.get("PYTHONPATH"))))
+
+# (o pacote cls_common precisa estar no sys.path antes dos imports abaixo:
+# work.nwc_database importa cls_common.dbase.schema)
 
 # locals
 import work.nwc_config as cf
@@ -102,8 +130,13 @@ def tmp_config(tmp_path):
 def mem_db(tmp_config):
     """
     esquema completo no banco temporário de tmp_config (arquivo, não
-    :memory:, porque SDatabase abre uma conexão por transação)
+    :memory:, porque SDatabase abre uma conexão por transação): migrado como
+    no deploy (cls_common.dbase.schema), depois a view (create_schema)
     """
+    # locals (import tardio: precisa do sys.path montado acima)
+    import cls_common.dbase.schema as sc
+
+    sc.migrate(str(tmp_config.database))
     db.create_schema()
 
     yield tmp_config.database
@@ -240,28 +273,5 @@ def query(mem_db):
             lconn.close()
 
     return _query
-
-# < ambiente cls >─────────────────────────────────────────────────────────────────────
-
-# a suíte não depende do cls.env de quem a roda (~/.config/cls/cls.env): os
-# scripts shell testados herdam este ambiente e não carregam nada de lá
-os.environ["CLS_ENV_FILE"] = os.devnull
-
-# cls_common.sh: CLS_LIB do ambiente ou, no checkout de desenvolvimento, o
-# repo cls.common irmão (<raiz>/cls.common, com o projeto em
-# <raiz>/<nn>.<proj>/cls.<proj>)
-os.environ.setdefault("CLS_LIB", str(pathlib.Path(__file__).resolve().parents[3]
-                                     / "cls.common" / "bash"))
-
-# pacote Python comum (cls_common): CLS_PYLIB do ambiente ou o cls.common
-# irmão -- no sys.path desta suíte e no PYTHONPATH dos subprocessos (os
-# scripts shell o recebem de novo por cls_setup_pythonpath, sem repetir)
-os.environ.setdefault("CLS_PYLIB", str(pathlib.Path(__file__).resolve().parents[3]
-                                       / "cls.common" / "python"))
-if os.environ["CLS_PYLIB"] not in sys.path:
-    sys.path.insert(0, os.environ["CLS_PYLIB"])
-if os.environ["CLS_PYLIB"] not in os.environ.get("PYTHONPATH", "").split(":"):
-    os.environ["PYTHONPATH"] = ":".join(filter(None, (os.environ["CLS_PYLIB"],
-                                                      os.environ.get("PYTHONPATH"))))
 
 # < the end >──────────────────────────────────────────────────────────────────────────

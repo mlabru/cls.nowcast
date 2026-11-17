@@ -4,9 +4,14 @@ Centro Logístico de Simulação Meteorológica
 Copyright (c) 1995-2026, Instituto de Controle do Espaço Aéreo
 
 test_database
-testes do nwc_database: transações, operações do nowcast e o contrato de
-DDL com o 21.mvol
+testes do nwc_database: transações, operações do nowcast e o esquema (só
+conferido aqui: a DDL é do cls_common.dbase.schema, migrado no deploy)
 
+2026.nov  mlabru  sem DDL própria: saem o contrato de DDL com o vol_dbase (há
+                  um texto só, no cls_common.dbase.schema) e os testes de
+                  "banco criado pelo 21.mvol"; entram estágio recusando banco
+                  não migrado e create_schema sem criar tabelas.  O ALTER do
+                  sequences antigo foi para cls.common/test/test_schema.py
 2026.nov  mlabru  contrato contra cls_common.dbase.vol_dbase (pacote comum), sem
                   skipif: o caminho 21.mvol/04.dvl sumira e o teste era pulado
 2026.set  mlabru  vol_dbase.py do 21.mvol agora em apps/dbase/ (o contrato
@@ -23,8 +28,6 @@ DDL com o 21.mvol
 # < imports >──────────────────────────────────────────────────────────────────────────
 
 # python library
-import pathlib
-import re
 import sqlite3
 
 # pytest
@@ -32,35 +35,6 @@ import pytest
 
 # locals
 import work.nwc_database as db
-import cls_common.dbase.vol_dbase as vd
-
-# < helpers >──────────────────────────────────────────────────────────────────────────
-
-# vol_dbase.py do pacote comum (cls_common.dbase, repo cls.common): o lado
-# 21.mvol do contrato.  Sempre presente via CLS_PYLIB -- sem skipif: o
-# caminho antigo (21.mvol/04.dvl/...) sumiu e o teste passou a ser pulado
-# sem ninguém notar
-MPTH_VOL_DBASE = pathlib.Path(vd.__file__)
-
-# -------------------------------------------------------------------------------------
-def _ddl(fs_source: str) -> dict:
-    """
-    CS_CREATE_* de um módulo, com espaços normalizados
-    """
-    ldct = dict(re.findall(r'^(CS_CREATE_\w+)\s*=\s*"""(.*?)"""', fs_source, re.S | re.M))
-    ldct.update(re.findall(r'^(CS_CREATE_INDEX_\d)\s*=\s*"(.*?)"', fs_source, re.M))
-
-    return {lk: " ".join(lv.split()) for lk, lv in ldct.items()}
-
-# < contrato >─────────────────────────────────────────────────────────────────────────
-
-def test_ddl_identico_ao_21_mvol():
-    ldct_nc = _ddl(pathlib.Path(db.__file__).read_text(encoding="utf-8"))
-    ldct_vd = _ddl(MPTH_VOL_DBASE.read_text(encoding="utf-8"))
-
-    # tudo o que o 21.mvol define tem de ser idêntico aqui (sequences é só nosso)
-    for ls_name, ls_sql in ldct_vd.items():
-        assert ldct_nc[ls_name] == ls_sql, ls_name
 
 # < transações >───────────────────────────────────────────────────────────────────────
 
@@ -199,22 +173,9 @@ class TestOperacoes:
 
         assert [(1, "nwc250v2")] == query("SELECT COUNT(*), preset FROM sequences")
 
-# < banco criado pelo 21.mvol >───────────────────────────────────────────────────────
+# < esquema >──────────────────────────────────────────────────────────────────────────
 
 # -------------------------------------------------------------------------------------
-def _mvol_only_db(fpth_db):
-    """
-    banco como o vol_dbase do 21.mvol o cria: só as tabelas compartilhadas
-    """
-    lconn = sqlite3.connect(fpth_db)
-
-    for ls_sql in (db.CS_CREATE_VOLUMES, db.CS_CREATE_LOG, db.CS_CREATE_RADAR_SITES,
-                   db.CS_CREATE_INDEX_1, db.CS_CREATE_INDEX_2, db.CS_CREATE_INDEX_3):
-        lconn.execute(ls_sql)
-
-    lconn.commit()
-    lconn.close()
-
 def _schema(fpth_db):
     lconn = sqlite3.connect(fpth_db)
 
@@ -224,42 +185,33 @@ def _schema(fpth_db):
     finally:
         lconn.close()
 
-class TestBancoDoMvol:
+class TestEsquema:
 
-    def test_build_sequences_cria_a_tabela(self, tmp_config):
+    def test_estagio_recusa_banco_nao_migrado(self, tmp_config):
         import nwcSequences as bs
 
-        _mvol_only_db(tmp_config.database)
-        ldct_before = _schema(tmp_config.database)
+        # banco existe mas nunca foi migrado (versão 0): o estágio falha logo,
+        # sem criar tabela nenhuma
+        sqlite3.connect(tmp_config.database).close()
 
-        assert 0 == bs.main([])
+        assert 0 != bs.main([])
+        assert {} == _schema(tmp_config.database)
 
-        ldct_after = _schema(tmp_config.database)
-        assert {"sequences", "idx_sequences_target", "cappi_products",
-                "idx_products_status", db.CS_VIEW_PENDING} == set(ldct_after) - set(ldct_before)
-        # as tabelas do 21.mvol não mudam
-        assert all(ldct_after[ls] == ldct_before[ls] for ls in ldct_before)
+    def test_create_schema_nao_cria_tabelas(self, tmp_config):
+        import cls_common.dbase.schema as sc
 
-    def test_interpolate_cria_a_tabela(self, tmp_config):
-        import nwcInterpolate as ni
+        sqlite3.connect(tmp_config.database).close()
 
-        _mvol_only_db(tmp_config.database)
+        with pytest.raises(sc.SchemaVersionError):
+            db.create_schema()
 
-        assert 0 == ni.main([])
-        assert "sequences" in _schema(tmp_config.database)
+    def test_create_schema_cria_a_view_num_banco_migrado(self, tmp_config):
+        import cls_common.dbase.schema as sc
 
-    def test_sequences_antigo_ganha_preset(self, tmp_config, query):
-        # sequences de antes de cappi_products (sem a coluna preset)
-        lconn = sqlite3.connect(tmp_config.database)
-        lconn.execute(db.CS_CREATE_SEQUENCES.replace(",\n    preset     TEXT", ""))
-        lconn.execute("INSERT INTO sequences (radar, alcance, input_1, input_2, input_3, "
-                      "input_4, target) VALUES ('CGU', 250, 1, 2, 3, 4, 5)")
-        lconn.commit()
-        lconn.close()
-
+        sc.migrate(str(tmp_config.database))
         db.create_schema()
 
-        assert [("CGU", None)] == query("SELECT radar, preset FROM sequences")
+        assert db.CS_VIEW_PENDING in _schema(tmp_config.database)
 
     def test_view_recriada_quando_presets_mudam(self, mem_db, query, monkeypatch):
         import work.nwc_presets as ps

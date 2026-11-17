@@ -27,6 +27,10 @@ volumes é a ingestão (um .mvol recebido); cappi_products é o que o nowcast
 fez com ele: um CAPPI por (volume, preset), observado (convertido do .mvol),
 interpolado ou previsto.  O nowcast não grava em volumes.
 
+2026.nov  mlabru  DDL (CS_CREATE_*, _create_tables_and_indexes,
+                  _add_sequences_preset_column) saiu para cls_common.dbase.schema,
+                  dono único do esquema versionado; create_schema() só confere a
+                  versão e recria a view cappi_pending
 2026.nov  mlabru  SDatabase.__init__ fecha a conexão se o PRAGMA journal_mode
                   falhar ("database is locked" num banco ainda não-WAL): ela
                   vazava (ResourceWarning em test_banco_ocupado_na_reserva)
@@ -114,6 +118,7 @@ import sqlite3
 import typing
 
 # locals
+import cls_common.dbase.schema as sc
 import work.nwc_config as cf
 import work.nwc_presets as ps
 
@@ -132,48 +137,9 @@ CS_ORIGIN_OBSERVED     = "observed"
 CS_ORIGIN_INTERPOLATED = "interpolated"
 CS_ORIGIN_PREDICTED    = "predicted"
 
-# SQL — criação das tabelas e índices
-CS_CREATE_VOLUMES = """
-CREATE TABLE IF NOT EXISTS volumes (
-    id             INTEGER PRIMARY KEY AUTOINCREMENT,
-    radar          TEXT    NOT NULL,
-    alcance        INTEGER NOT NULL,
-    timestamp      INTEGER NOT NULL,
-    fullpath       TEXT    NOT NULL,
-    filesize       INTEGER,
-    sha1           TEXT,
-    has_mvol       INTEGER DEFAULT 1,
-    has_cappi      INTEGER DEFAULT 0,
-    cappi_path     TEXT,
-    interpolated   INTEGER DEFAULT 0,
-    predicted      INTEGER DEFAULT 0,
-    status         INTEGER DEFAULT 0,
-    rain_fraction  REAL,
-    valid_fraction REAL,
-    created_at     TEXT,
-    updated_at     TEXT,
-    UNIQUE(radar, alcance, timestamp))"""
-
-# um CAPPI por (volume, preset).  status: CI_STATUS_PROCESSING/DONE/FAILED
-# (a conversão de um observado); interpolado/previsto nasce DONE.  attempts:
-# conversões tentadas (retry até o limite do conversor).  cappi_path absoluto
-# em <cappi_dir>/<preset>/<R>_<A>/<R>_<A>_<ts>.npy
-CS_CREATE_PRODUCTS = """
-CREATE TABLE IF NOT EXISTS cappi_products (
-    id             INTEGER PRIMARY KEY AUTOINCREMENT,
-    radar          TEXT    NOT NULL,
-    alcance        INTEGER NOT NULL,
-    timestamp      INTEGER NOT NULL,
-    preset         TEXT    NOT NULL,
-    origin         TEXT    NOT NULL,
-    status         INTEGER NOT NULL DEFAULT 1,
-    attempts       INTEGER NOT NULL DEFAULT 0,
-    cappi_path     TEXT,
-    rain_fraction  REAL,
-    valid_fraction REAL,
-    created_at     TEXT,
-    updated_at     TEXT,
-    UNIQUE(radar, alcance, timestamp, preset))"""
+# a DDL das tabelas (volumes, cappi_products, sequences, processing_log,
+# radar_sites e índices) mora em cls_common.dbase.schema, o esquema
+# versionado do catalog.db (migrado no deploy): aqui só se confere a versão
 
 # volumes observados (com .mvol) sem produto observado final (DONE ou FAILED)
 # no preset ativo do alcance (um sintético na chave não conta: a conversão
@@ -181,46 +147,6 @@ CREATE TABLE IF NOT EXISTS cappi_products (
 # apaga o .mvol de um volume que está aqui, sem precisar conhecer os presets.
 # View não aceita parâmetros: ids e status vão no texto (pending_view_sql)
 CS_VIEW_PENDING = "cappi_pending"
-
-# preset no fim: é onde o ALTER TABLE o põe num banco antigo
-CS_CREATE_SEQUENCES = """
-CREATE TABLE IF NOT EXISTS sequences (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    radar      TEXT    NOT NULL,
-    alcance    INTEGER NOT NULL,
-    input_1    INTEGER NOT NULL,
-    input_2    INTEGER NOT NULL,
-    input_3    INTEGER NOT NULL,
-    input_4    INTEGER NOT NULL,
-    target     INTEGER NOT NULL,
-    quality    INTEGER DEFAULT 0,
-    created_at TEXT,
-    preset     TEXT)"""
-
-CS_CREATE_LOG = """
-CREATE TABLE IF NOT EXISTS processing_log (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    radar      TEXT NOT NULL,
-    alcance    INTEGER NOT NULL,
-    timestamp  INTEGER NOT NULL,
-    step       TEXT,
-    status     INTEGER,
-    message    TEXT,
-    created_at TEXT)"""
-
-CS_CREATE_RADAR_SITES = """
-CREATE TABLE IF NOT EXISTS radar_sites (
-    radar      TEXT PRIMARY KEY,
-    latitude   REAL NOT NULL,
-    longitude  REAL NOT NULL,
-    altitude   REAL NOT NULL,
-    updated_at TEXT)"""
-
-CS_CREATE_INDEX_1 = "CREATE INDEX IF NOT EXISTS idx_timestamp        ON volumes(timestamp)"
-CS_CREATE_INDEX_2 = "CREATE INDEX IF NOT EXISTS idx_status           ON volumes(status)"
-CS_CREATE_INDEX_3 = "CREATE INDEX IF NOT EXISTS idx_radar_timestamp  ON volumes(radar, alcance, timestamp)"
-CS_CREATE_INDEX_4 = "CREATE INDEX IF NOT EXISTS idx_sequences_target ON sequences(target)"
-CS_CREATE_INDEX_5 = "CREATE INDEX IF NOT EXISTS idx_products_status  ON cappi_products(status)"
 
 # processing_log (texto, por contrato com o 21.mvol).  A conversão usa o mesmo
 # step do volProcess do 21.mvol: o histórico de um volume é contínuo
@@ -875,54 +801,25 @@ def transaction_write():
 # ─────────────────────────────────────────────────────────────────────────────────────
 def create_schema() -> None:
     """
-    cria (ou valida) o esquema.  Idempotente (CREATE ... IF NOT EXISTS).
+    confere o esquema e recria a view cappi_pending se os presets ativos
+    mudaram.  Não cria tabela: a DDL é do cls_common.dbase.schema e o banco é
+    migrado no deploy (python3 -m cls_common.dbase.schema <catalog.db>).
 
-    num banco criado pelo 21.mvol só cria o que é do nowcast (cappi_products,
-    sequences e seus índices): o DDL das tabelas compartilhadas é idêntico ao
-    do vol_dbase, e CREATE ... IF NOT EXISTS sobre tabela existente não
-    escreve.  Um sequences antigo, sem a coluna preset, ganha a coluna, e a
-    view cappi_pending é recriada se os presets ativos mudaram.
+    :raises cls_common.dbase.schema.SchemaVersionError: banco em outra versão
+            de esquema (subclasse de sqlite3.DatabaseError)
     """
-    cf.G_CONFIG.database.parent.mkdir(parents=True, exist_ok=True)
-
     # DDL fora de transaction(): não precisa de rollback
     l_connection = sqlite3.connect(cf.G_CONFIG.database,
                                    timeout=cf.G_CONFIG.busy_timeout_ms / 1000.0)
 
     try:
-        _create_tables_and_indexes(l_connection)
-        _add_sequences_preset_column(l_connection)
+        sc.check_schema(l_connection, str(cf.G_CONFIG.database))
         _refresh_pending_view(l_connection)
 
         l_connection.commit()
 
     finally:
         l_connection.close()
-
-# ─────────────────────────────────────────────────────────────────────────────────────
-def _create_tables_and_indexes(f_connection: sqlite3.Connection) -> None:
-    """
-    CREATE TABLE/INDEX IF NOT EXISTS de todas as tabelas e índices
-    """
-    for ls_sql in (CS_CREATE_VOLUMES, CS_CREATE_PRODUCTS, CS_CREATE_SEQUENCES,
-                   CS_CREATE_LOG, CS_CREATE_RADAR_SITES, CS_CREATE_INDEX_1,
-                   CS_CREATE_INDEX_2, CS_CREATE_INDEX_3, CS_CREATE_INDEX_4,
-                   CS_CREATE_INDEX_5):
-        f_connection.execute(ls_sql.strip())
-
-# ─────────────────────────────────────────────────────────────────────────────────────
-def _add_sequences_preset_column(f_connection: sqlite3.Connection) -> None:
-    """
-    sequences de antes de cappi_products não tem a coluna preset: acrescenta
-    """
-    # PRAGMA table_info: uma linha por coluna; o nome é o campo 1
-    lset_columns = set()
-
-    for l_row in f_connection.execute("PRAGMA table_info(sequences)"):
-        lset_columns.add(l_row[1])
-
-    if "preset" not in lset_columns:
-        f_connection.execute("ALTER TABLE sequences ADD COLUMN preset TEXT")
 
 # ─────────────────────────────────────────────────────────────────────────────────────
 def _refresh_pending_view(f_connection: sqlite3.Connection) -> None:
@@ -958,7 +855,7 @@ def ensure_schema() -> bool:
         create_schema()
 
     except Exception:
-        M_LOG.exception("não foi possível criar/validar o esquema em %s", cf.G_CONFIG.database)
+        M_LOG.exception("esquema inválido em %s", cf.G_CONFIG.database)
         return False
 
     return True
