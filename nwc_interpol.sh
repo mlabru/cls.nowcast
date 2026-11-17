@@ -37,7 +37,7 @@
 #                     continua vindo de LIB_DIR.  Antes o lock e o state
 #                     caíam em data/ -> 03.dat/data (compartilhado), e não
 #                     havia como rodar um ciclo de teste isolado
-#                   - check_test_env: com CLS_ENV=test (21.mvol/tst_env),
+#                   - check_test_env: com CLS_ENV=test (cls.tst),
 #                     NWC_HOME e database/cappi_dir/log_dir do config.ini
 #                     precisam estar em CLS_TST_ROOT
 #

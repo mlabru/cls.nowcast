@@ -9,7 +9,7 @@ fixtures compartilhadas pela suite de testes.
 2026.nov  mlabru  mem_db migra o banco (cls_common.dbase.schema) antes do
                   create_schema, que não cria mais tabelas
 2026.out  mlabru  isolated_env (autouse): sem NWC_*/MET_* herdados do shell
-                  (um env.sh do tst_env sourceado mudaria os caminhos do
+                  (um env.sh do cls.tst sourceado mudaria os caminhos do
                   config.ini e ligaria a trava CLS_ENV=test)
 2026.set  mlabru  tmp_config com convert_workers=1 (nwcConvert serial)
 2026.set  mlabru  add_volume no modelo de cappi_products (observado = volumes +
