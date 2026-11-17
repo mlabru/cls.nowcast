@@ -14,16 +14,22 @@
 # sempre "source"ado, nunca executado -- não define "set -e": herda as
 # opções de shell de quem importa.
 #
+# 2026.nov  mlabru  - cls.env (CLS_ENV_FILE, padrão ~/.config/cls/cls.env)
+#                     carregado antes dos padrões; cls_common.sh vem de
+#                     CLS_LIB, com o symlink ao lado do script como reserva
+#                   - prefixo met -> cls (cls_log, cls_check_test_env,
+#                     CLS_ENV, CLS_TST_ROOT)
+#
 # 2026.out  mlabru  - NWC_VENV (padrão ~/.venv), sobreponível pelo ambiente,
 #                     como o OFL_VENV do 25.oflow
 #
 #                   - NWC_PATH (antes NWC_HOME, mantido como alias);
 #                     NWC_DBASE_FILE/NWC_CAPPI_DIR/NWC_LOG_DIR sobrepõem o
-#                     [paths] do config.ini; a trava MET_ENV=test não lê
+#                     [paths] do config.ini; a trava CLS_ENV=test não lê
 #                     mais o config.ini com sed (os caminhos dele são
 #                     checados pelo próprio Python, em nwc_config.init)
 #
-#                   - trava via met_check_test_env (cls_common.sh, symlink),
+#                   - trava via cls_check_test_env (cls_common.sh, symlink),
 #                     comum aos outros projetos
 #
 # 2026.set  mlabru  initial version (Bash/Linux)
@@ -35,6 +41,13 @@
 
 # código (apps/*.py) -- o diretório deste arquivo
 NWC_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# ambiente da instalação (cls.env: CLS_LIB e sobreposições), carregado
+# antes dos padrões abaixo; "set -a" exporta para os programas Python.
+# Precedência: ambiente do processo > cls.env > padrões deste arquivo (ver
+# cls.common/etc/cls.env.example)
+CLS_ENV_FILE="${CLS_ENV_FILE:-${HOME:-}/.config/cls/cls.env}"
+if [ -r "${CLS_ENV_FILE}" ]; then set -a; source "${CLS_ENV_FILE}"; set +a; fi
 
 # raiz de execução: config.ini, logs/ e data/state/ (o ambiente de teste
 # aponta para 03.dat/tst/nowcast).  NWC_HOME é o nome antigo, aceito por
@@ -69,13 +82,13 @@ GI_LOG_MAX_SIZE=$((10 * 1024 * 1024))
 
 # < trava do ambiente de teste >-------------------------------------------------------
 
-# met_check_test_env (cls_common.sh, compartilhado pelos projetos met)
-source "${NWC_LIB_DIR}/cls_common.sh"
+# cls_check_test_env (cls_common.sh, compartilhado pelos projetos cls)
+source "${CLS_LIB:-${NWC_LIB_DIR}}/cls_common.sh"
 
-# com MET_ENV=test (21.mvol/tst_env), NWC_PATH e as sobreposições acima
-# (relativas a NWC_PATH) precisam estar dentro de MET_TST_ROOT.  Roda no
+# com CLS_ENV=test (21.mvol/tst_env), NWC_PATH e as sobreposições acima
+# (relativas a NWC_PATH) precisam estar dentro de CLS_TST_ROOT.  Roda no
 # source, antes de qualquer mkdir/log/lock de quem importou
-met_check_test_env -b "${NWC_PATH}" "${NWC_PATH}" "${NWC_DBASE_FILE}" \
+cls_check_test_env -b "${NWC_PATH}" "${NWC_PATH}" "${NWC_DBASE_FILE}" \
                       "${NWC_CAPPI_DIR}" "${NWC_LOG_DIR}" || exit 1
 
 # < the end >--------------------------------------------------------------------------

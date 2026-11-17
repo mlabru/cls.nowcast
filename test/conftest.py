@@ -8,7 +8,7 @@ fixtures compartilhadas pela suite de testes.
 
 2026.out  mlabru  isolated_env (autouse): sem NWC_*/MET_* herdados do shell
                   (um env.sh do tst_env sourceado mudaria os caminhos do
-                  config.ini e ligaria a trava MET_ENV=test)
+                  config.ini e ligaria a trava CLS_ENV=test)
 2026.set  mlabru  tmp_config com convert_workers=1 (nwcConvert serial)
 2026.set  mlabru  add_volume no modelo de cappi_products (observado = volumes +
                   produto, sintético = só produto, em <cappi>/<preset>/);
@@ -32,6 +32,7 @@ fixtures compartilhadas pela suite de testes.
 # < imports >──────────────────────────────────────────────────────────────────────────
 
 # python library
+import os
 import sqlite3
 
 # numPy
@@ -55,10 +56,10 @@ collect_ignore = ["test_vb_blend.py", "test_vol_blender.py"]
 def isolated_env(monkeypatch):
     """
     remove do ambiente as sobreposições de caminho do nwc_cfg.sh e a trava
-    MET_ENV=test; os subprocessos dos testes herdam o ambiente limpo
+    CLS_ENV=test; os subprocessos dos testes herdam o ambiente limpo
     """
-    for ls_var in (*cf.CDCT_PATH_ENV.values(), "NWC_PATH", "NWC_HOME", "NWC_VENV", "MET_ENV",
-                   "MET_TST_ROOT"):
+    for ls_var in (*cf.CDCT_PATH_ENV.values(), "NWC_PATH", "NWC_HOME", "NWC_VENV", "CLS_ENV",
+                   "CLS_TST_ROOT", "MET_ENV", "MET_TST_ROOT"):
         monkeypatch.delenv(ls_var, raising=False)
 
 # ─────────────────────────────────────────────────────────────────────────────────────
@@ -237,5 +238,11 @@ def query(mem_db):
             lconn.close()
 
     return _query
+
+# < ambiente cls >─────────────────────────────────────────────────────────────────────
+
+# a suíte não depende do cls.env de quem a roda (~/.config/cls/cls.env): os
+# scripts shell testados herdam este ambiente e não carregam nada de lá
+os.environ["CLS_ENV_FILE"] = os.devnull
 
 # < the end >──────────────────────────────────────────────────────────────────────────

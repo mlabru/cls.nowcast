@@ -35,7 +35,7 @@
 #                     logging
 #                   - configuração de ambiente em nwc_cfg.sh e
 #                     log/check_log_size em nwc_common.sh (eram copiados
-#                     aqui e no outro nwc_*.sh); a trava MET_ENV=test roda
+#                     aqui e no outro nwc_*.sh); a trava CLS_ENV=test roda
 #                     no source do nwc_cfg.sh e não lê mais o config.ini com
 #                     sed: os caminhos dele são checados pelo Python
 #                     (nwc_config.init)
@@ -47,9 +47,9 @@
 #                     continua vindo de LIB_DIR.  Antes o lock e o state
 #                     caíam em data/ -> 03.dat/data (compartilhado), e não
 #                     havia como rodar um ciclo de teste isolado
-#                   - check_test_env: com MET_ENV=test (21.mvol/tst_env),
+#                   - check_test_env: com CLS_ENV=test (21.mvol/tst_env),
 #                     NWC_HOME e database/cappi_dir/log_dir do config.ini
-#                     precisam estar em MET_TST_ROOT
+#                     precisam estar em CLS_TST_ROOT
 #
 # 2026.set  mlabru  initial version (Linux/Bash)
 
@@ -64,7 +64,7 @@ set -euo pipefail
 LS_SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 
 # ambiente (NWC_LIB_DIR, NWC_PATH, NWC_LOGS, NWC_STATE, locks, trava
-# MET_ENV=test) e funções comuns (log, check_log_size)
+# CLS_ENV=test) e funções comuns (log, check_log_size)
 source "${LS_SCRIPT_DIR}/nwc_cfg.sh"
 source "${LS_SCRIPT_DIR}/nwc_common.sh"
 

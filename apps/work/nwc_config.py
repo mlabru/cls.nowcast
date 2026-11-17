@@ -10,7 +10,7 @@ SConfig imutável em cf.G_CONFIG.  Nenhum outro módulo lê o config.ini.
 fluxo (init(), chamado uma vez por programa, antes do argparse):
   1. load_config(): lê o arquivo; cada seção tem a sua função _read_<seção>
      que valida os valores e levanta ValueError citando seção e opção;
-  2. check_test_env(): com MET_ENV=test, recusa caminhos fora de MET_TST_ROOT;
+  2. check_test_env(): com CLS_ENV=test, recusa caminhos fora de CLS_TST_ROOT;
   3. create_directories(): cria cappi_dir, log_dir e o diretório do banco;
   4. configure_logging(): arquivo + console, em UTC.
 
@@ -21,6 +21,8 @@ para acrescentar uma opção: um campo em SConfig (com default, se a opção for
 opcional), a leitura/validação na _read_<seção> correspondente e um teste em
 test/test_nwc_config.py.
 
+2026.nov  mlabru  trava: CLS_ENV/CLS_TST_ROOT (prefixo met -> cls), ainda aceitando
+                  MET_ENV/MET_TST_ROOT na transição
 2026.out  mlabru  refatoração para legibilidade: load_config dividido em
                   _read_<seção>; [convert] ausente tratado sem criar a seção
                   no parser; import configparser sem o apelido "cp" (que nos
@@ -31,8 +33,8 @@ test/test_nwc_config.py.
                     VOL_*/RSM_*/OFL_* dos projetos irmãos: o tst_env só
                     exporta variáveis, sem gerar um config.ini com sed.
                     Precedência: CLI > ambiente > config.ini.
-                  - trava MET_ENV=test em init() (check_test_env): os
-                    caminhos resolvidos precisam estar dentro de MET_TST_ROOT.
+                  - trava CLS_ENV=test em init() (check_test_env): os
+                    caminhos resolvidos precisam estar dentro de CLS_TST_ROOT.
                     Antes só o shell checava, lendo o config.ini com sed, e
                     um programa rodado direto (dry-run, migração) não era
                     checado.
@@ -153,18 +155,23 @@ class SConfig:
 # -------------------------------------------------------------------------------------
 def check_test_env(f_cfg: SConfig) -> None:
     """
-    trava do ambiente de teste (21.mvol/tst_env): com MET_ENV=test, cappi_dir,
+    trava do ambiente de teste (21.mvol/tst_env): com CLS_ENV=test, cappi_dir,
     database e log_dir (resolvidos a partir do cwd) precisam estar dentro de
-    MET_TST_ROOT -- mesma regra do nwc_cfg.sh.  Lança ValueError antes de
-    qualquer escrita; sem MET_ENV=test não faz nada
+    CLS_TST_ROOT -- mesma regra do nwc_cfg.sh.  Lança ValueError antes de
+    qualquer escrita; sem CLS_ENV=test não faz nada
     """
-    if "test" != os.environ.get("MET_ENV"):
+    # transição met -> cls: MET_ENV/MET_TST_ROOT (nomes antigos) ainda valem,
+    # para que um env.sh antigo não desligue a trava em silêncio (mesma regra
+    # do cls_common.sh)
+    ls_env = os.environ.get("CLS_ENV") or os.environ.get("MET_ENV")
+
+    if "test" != ls_env:
         return
 
-    ls_root = os.environ.get("MET_TST_ROOT", "")
+    ls_root = os.environ.get("CLS_TST_ROOT") or os.environ.get("MET_TST_ROOT", "")
 
     if not ls_root:
-        raise ValueError("MET_ENV=test exige MET_TST_ROOT")
+        raise ValueError("CLS_ENV=test exige CLS_TST_ROOT")
 
     lpth_root = pathlib.Path(os.path.realpath(ls_root))
 
@@ -173,7 +180,7 @@ def check_test_env(f_cfg: SConfig) -> None:
 
         # estritamente dentro da raiz (o padrão "${root}"/* do shell)
         if lpth_real == lpth_root or not lpth_real.is_relative_to(lpth_root):
-            raise ValueError(f"MET_ENV=test: '{lpth_checked}' fora de {ls_root}")
+            raise ValueError(f"CLS_ENV=test: '{lpth_checked}' fora de {ls_root}")
 
 # -------------------------------------------------------------------------------------
 def configure_logging(f_cfg: SConfig) -> None:
@@ -402,7 +409,7 @@ def init(fs_fname: str = CS_CONFIG_FILE) -> SConfig:
     """
     ponto de entrada único para inicialização do pipeline:
     - lê o config.ini (e as sobreposições do ambiente)
-    - aplica a trava MET_ENV=test, antes de qualquer escrita
+    - aplica a trava CLS_ENV=test, antes de qualquer escrita
     - configura o logging
     - cria os diretórios necessários
     - retorna o SConfig populado

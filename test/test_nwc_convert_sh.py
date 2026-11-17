@@ -186,7 +186,7 @@ def test_lock_ocupado_sai_sem_converter(tmp_path):
     assert [] == _calls(lpth_proj)
     assert "conversão já em execução" in (lpth_proj / "logs" / "nwc_convert.log").read_text()
 
-# < NWC_HOME e trava MET_ENV=test >───────────────────────────────────────────────────
+# < NWC_HOME e trava CLS_ENV=test >───────────────────────────────────────────────────
 
 def test_nwc_home_move_cwd_logs_e_lock(tmp_path):
     lpth_proj = _project(tmp_path)
@@ -205,8 +205,8 @@ def test_trava_aceita_ambiente_coerente(tmp_path):
     lpth_proj = _project(tmp_path)
     lpth_home = _tst_home(tmp_path)
 
-    lproc = _run(lpth_proj, fdct_env={"NWC_HOME": str(lpth_home), "MET_ENV": "test",
-                                      "MET_TST_ROOT": str(tmp_path / "tst")})
+    lproc = _run(lpth_proj, fdct_env={"NWC_HOME": str(lpth_home), "CLS_ENV": "test",
+                                      "CLS_TST_ROOT": str(tmp_path / "tst")})
 
     assert 0 == lproc.returncode, lproc.stderr
     assert 1 == len(_calls(lpth_proj))
@@ -216,8 +216,8 @@ def test_trava_recusa_sobreposicao_fora_da_raiz(tmp_path, fs_database):
     lpth_proj = _project(tmp_path)
     lpth_home = _tst_home(tmp_path)
 
-    lproc = _run(lpth_proj, fdct_env={"NWC_HOME": str(lpth_home), "MET_ENV": "test",
-                                      "MET_TST_ROOT": str(tmp_path / "tst"),
+    lproc = _run(lpth_proj, fdct_env={"NWC_HOME": str(lpth_home), "CLS_ENV": "test",
+                                      "CLS_TST_ROOT": str(tmp_path / "tst"),
                                       "NWC_DBASE_FILE": fs_database})
 
     assert 1 == lproc.returncode
@@ -232,8 +232,8 @@ def test_config_ini_fica_com_o_python(tmp_path):
     lpth_proj = _project(tmp_path)
     lpth_home = _tst_home(tmp_path, "/srv/prod/catalog.db")
 
-    lproc = _run(lpth_proj, fdct_env={"NWC_HOME": str(lpth_home), "MET_ENV": "test",
-                                      "MET_TST_ROOT": str(tmp_path / "tst")})
+    lproc = _run(lpth_proj, fdct_env={"NWC_HOME": str(lpth_home), "CLS_ENV": "test",
+                                      "CLS_TST_ROOT": str(tmp_path / "tst")})
 
     assert 0 == lproc.returncode, lproc.stderr
     assert 1 == len(_calls(lpth_proj))
@@ -252,7 +252,7 @@ def test_nwc_path_tem_precedencia_sobre_nwc_home(tmp_path):
 def test_trava_recusa_nwc_home_padrao(tmp_path):
     lpth_proj = _project(tmp_path)
 
-    lproc = _run(lpth_proj, fdct_env={"MET_ENV": "test", "MET_TST_ROOT": str(tmp_path / "tst")})
+    lproc = _run(lpth_proj, fdct_env={"CLS_ENV": "test", "CLS_TST_ROOT": str(tmp_path / "tst")})
 
     assert 1 == lproc.returncode
     assert [] == _calls(lpth_proj)

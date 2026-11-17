@@ -3,9 +3,12 @@
 #
 # nwc_common.sh
 # funções compartilhadas por nwc_convert.sh e nwc_interpol.sh: o log() do
-# nowcast, por cima do met_log, e o check_log_size (os dois do
-# cls_common.sh, comum aos projetos met).  Só define funções: nada roda no
+# nowcast, por cima do cls_log, e o check_log_size (os dois do
+# cls_common.sh, comum aos projetos cls).  Só define funções: nada roda no
 # source.
+#
+# 2026.nov  mlabru  cls_common.sh vem de CLS_LIB (cls.env), com o symlink
+#                   ao lado do script como reserva; met_log -> cls_log
 #
 # 2026.out  mlabru  - normalização com 21.mvol/25.oflow: estilo das funções
 #                     (separador "# ---", chave na linha seguinte);
@@ -24,18 +27,18 @@
 #             e NWC_VENV (nwc_cfg.sh) para as nwc_*
 # shellcheck shell=bash
 
-# check_log_size e met_log (cls_common.sh, compartilhado pelos projetos met)
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/cls_common.sh"
+# check_log_size e cls_log (cls_common.sh, compartilhado pelos projetos cls)
+source "${CLS_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}/cls_common.sh"
 
 # -------------------------------------------------------------------------------------
-# logger com timestamp UTC e rotação (met_log): grava em NWC_LOG_APP,
+# logger com timestamp UTC e rotação (cls_log): grava em NWC_LOG_APP,
 # ecoando em stderr -- o nível ([info]/[warn]/[error]) vem no início de $*
 #
 # uso: log "[info]: mensagem"
 #
 log()
 {
-    met_log "${NWC_LOG_APP}" "${NWC_LOG_ERR}" "$@"
+    cls_log "${NWC_LOG_APP}" "${NWC_LOG_ERR}" "$@"
 
 } # log
 

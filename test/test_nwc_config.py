@@ -6,7 +6,7 @@ Copyright (c) 1995-2026, Instituto de Controle do Espaço Aéreo
 test_nwc_config
 testes da leitura do config.ini
 
-2026.out  mlabru  [paths] sobreposto pelo ambiente; trava MET_ENV=test em init()
+2026.out  mlabru  [paths] sobreposto pelo ambiente; trava CLS_ENV=test em init()
 2026.set  mlabru  seção opcional [convert]
 2026.set  mlabru  initial version (Linux/Python)
 """
@@ -182,8 +182,8 @@ def test_log_dir_do_ambiente_leva_o_log_file(tmp_path, monkeypatch):
     assert tmp_path / "outros_logs" / "x.log" == lcfg.log_file
 
 def test_trava_aceita_caminhos_dentro_da_raiz(tmp_path, monkeypatch):
-    monkeypatch.setenv("MET_ENV", "test")
-    monkeypatch.setenv("MET_TST_ROOT", str(tmp_path))
+    monkeypatch.setenv("CLS_ENV", "test")
+    monkeypatch.setenv("CLS_TST_ROOT", str(tmp_path))
 
     lcfg = cf.init(_write(tmp_path))
 
@@ -192,8 +192,8 @@ def test_trava_aceita_caminhos_dentro_da_raiz(tmp_path, monkeypatch):
 @pytest.mark.parametrize("fs_database", ["{tmp}/../catalog.db", "/srv/prod/catalog.db", "{tmp}"])
 def test_trava_recusa_caminho_fora_da_raiz(tmp_path, monkeypatch, fs_database):
     ls_database = fs_database.format(tmp=tmp_path)
-    monkeypatch.setenv("MET_ENV", "test")
-    monkeypatch.setenv("MET_TST_ROOT", str(tmp_path))
+    monkeypatch.setenv("CLS_ENV", "test")
+    monkeypatch.setenv("CLS_TST_ROOT", str(tmp_path))
     monkeypatch.setenv("NWC_DBASE_FILE", ls_database)
 
     with pytest.raises(ValueError, match="fora de"):
@@ -203,13 +203,13 @@ def test_trava_recusa_caminho_fora_da_raiz(tmp_path, monkeypatch, fs_database):
     assert not (tmp_path / "logs").exists()
 
 def test_trava_exige_raiz(tmp_path, monkeypatch):
-    monkeypatch.setenv("MET_ENV", "test")
+    monkeypatch.setenv("CLS_ENV", "test")
 
-    with pytest.raises(ValueError, match="MET_TST_ROOT"):
+    with pytest.raises(ValueError, match="CLS_TST_ROOT"):
         cf.init(_write(tmp_path))
 
 def test_sem_met_env_nao_trava(tmp_path, monkeypatch):
-    monkeypatch.setenv("MET_TST_ROOT", str(tmp_path / "outra"))
+    monkeypatch.setenv("CLS_TST_ROOT", str(tmp_path / "outra"))
 
     cf.init(_write(tmp_path))
 

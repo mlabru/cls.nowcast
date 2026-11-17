@@ -301,7 +301,7 @@ class TestMain:
         assert (tmp_path / "outro_venv_ativado").exists()
         assert not (tmp_path / ".venv_ativado").exists()
 
-# < NWC_HOME e trava MET_ENV=test >───────────────────────────────────────────────────
+# < NWC_HOME e trava CLS_ENV=test >───────────────────────────────────────────────────
 
 class TestNwcHome:
 
@@ -320,8 +320,8 @@ class TestNwcHome:
         lpth_proj = _project(tmp_path)
         lpth_home = self._home(tmp_path, "../mvol/catalog.db")
 
-        lproc = self._run(lpth_proj, {"NWC_HOME": str(lpth_home), "MET_ENV": "test",
-                                      "MET_TST_ROOT": str(tmp_path / "tst")})
+        lproc = self._run(lpth_proj, {"NWC_HOME": str(lpth_home), "CLS_ENV": "test",
+                                      "CLS_TST_ROOT": str(tmp_path / "tst")})
 
         assert 0 == lproc.returncode, lproc.stderr
         assert [str(lpth_home)] * 2 == [lt[1] for lt in _calls(lpth_proj)]
@@ -332,8 +332,8 @@ class TestNwcHome:
         lpth_proj = _project(tmp_path)
         lpth_home = self._home(tmp_path, "../mvol/catalog.db")
 
-        lproc = self._run(lpth_proj, {"NWC_HOME": str(lpth_home), "MET_ENV": "test",
-                                      "MET_TST_ROOT": str(tmp_path / "tst"),
+        lproc = self._run(lpth_proj, {"NWC_HOME": str(lpth_home), "CLS_ENV": "test",
+                                      "CLS_TST_ROOT": str(tmp_path / "tst"),
                                       "NWC_DBASE_FILE": "../../../03.dat/data/dbase/catalog.db"})
 
         assert 1 == lproc.returncode
