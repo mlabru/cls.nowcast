@@ -97,7 +97,7 @@ if [ ! -r "${CLS_LIB:-}/cls_common.sh" ]; then
 fi
 source "${CLS_LIB}/cls_common.sh"
 
-# com CLS_ENV=test (cls.tst), NWC_PATH e as sobreposições acima
+# com CLS_ENV=test (cls.test), NWC_PATH e as sobreposições acima
 # (relativas a NWC_PATH) precisam estar dentro de CLS_TST_ROOT.  Roda no
 # source, antes de qualquer mkdir/log/lock de quem importou
 cls_check_test_env -b "${NWC_PATH}" "${NWC_PATH}" "${NWC_DBASE_FILE}" \

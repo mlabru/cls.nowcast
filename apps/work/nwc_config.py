@@ -30,7 +30,7 @@ test/test_nwc_config.py.
                   diretórios uma vez só, antes do logging
 2026.out  mlabru  - [paths] sobreponível pelo ambiente (NWC_DBASE_FILE,
                     NWC_CAPPI_DIR, NWC_LOG_DIR; vazio = config.ini), como os
-                    VOL_*/RSM_*/OFL_* dos projetos irmãos: o cls.tst só
+                    VOL_*/RSM_*/OFL_* dos projetos irmãos: o cls.test só
                     exporta variáveis, sem gerar um config.ini com sed.
                     Precedência: CLI > ambiente > config.ini.
                   - trava CLS_ENV=test em init() (check_test_env): os
@@ -155,7 +155,7 @@ class SConfig:
 # -------------------------------------------------------------------------------------
 def check_test_env(f_cfg: SConfig) -> None:
     """
-    trava do ambiente de teste (cls.tst): com CLS_ENV=test, cappi_dir,
+    trava do ambiente de teste (cls.test): com CLS_ENV=test, cappi_dir,
     database e log_dir (resolvidos a partir do cwd) precisam estar dentro de
     CLS_TST_ROOT -- mesma regra do nwc_cfg.sh.  Lança ValueError antes de
     qualquer escrita; sem CLS_ENV=test não faz nada
