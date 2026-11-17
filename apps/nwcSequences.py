@@ -36,6 +36,8 @@ motivo.
 
 códigos de retorno: 0 ok, 1 erro fatal.
 
+2026.nov  mlabru  imports cls_common.* (pacote do repo cls.common, via
+                  CLS_PYLIB; antes symlinks de diretório)
 2026.out  mlabru  refatoração para legibilidade: format_sequences e
                   project_collection divididos; linha de sequences como
                   SSequenceRow (campos com nome em vez de lt_row[6]); filtros
@@ -105,7 +107,7 @@ import tline.cappi_record as cr
 import tline.slot_status as ss
 import tline.tl_collection as tc
 import tline.timeline as tl
-import dbase.vol_record as vr
+import cls_common.dbase.vol_record as vr
 
 # < constants >────────────────────────────────────────────────────────────────────────
 

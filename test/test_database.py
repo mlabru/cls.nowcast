@@ -7,6 +7,8 @@ test_database
 testes do nwc_database: transações, operações do nowcast e o contrato de
 DDL com o 21.mvol
 
+2026.nov  mlabru  contrato contra cls_common.dbase.vol_dbase (pacote comum), sem
+                  skipif: o caminho 21.mvol/04.dvl sumira e o teste era pulado
 2026.set  mlabru  vol_dbase.py do 21.mvol agora em apps/dbase/ (o contrato
                   de DDL era pulado em silêncio com o caminho antigo)
 2026.set  mlabru  view cappi_pending (criada no banco do 21.mvol, recriada
@@ -30,12 +32,15 @@ import pytest
 
 # locals
 import work.nwc_database as db
+import cls_common.dbase.vol_dbase as vd
 
 # < helpers >──────────────────────────────────────────────────────────────────────────
 
-# vol_dbase.py do 21.mvol (dono dos volumes observados)
-MPTH_VOL_DBASE = (pathlib.Path(__file__).resolve().parents[3] /
-                  "21.mvol" / "04.dvl" / "apps" / "dbase" / "vol_dbase.py")
+# vol_dbase.py do pacote comum (cls_common.dbase, repo cls.common): o lado
+# 21.mvol do contrato.  Sempre presente via CLS_PYLIB -- sem skipif: o
+# caminho antigo (21.mvol/04.dvl/...) sumiu e o teste passou a ser pulado
+# sem ninguém notar
+MPTH_VOL_DBASE = pathlib.Path(vd.__file__)
 
 # -------------------------------------------------------------------------------------
 def _ddl(fs_source: str) -> dict:
@@ -49,7 +54,6 @@ def _ddl(fs_source: str) -> dict:
 
 # < contrato >─────────────────────────────────────────────────────────────────────────
 
-@pytest.mark.skipif(not MPTH_VOL_DBASE.exists(), reason="21.mvol não disponível")
 def test_ddl_identico_ao_21_mvol():
     ldct_nc = _ddl(pathlib.Path(db.__file__).read_text(encoding="utf-8"))
     ldct_vd = _ddl(MPTH_VOL_DBASE.read_text(encoding="utf-8"))

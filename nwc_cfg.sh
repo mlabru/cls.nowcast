@@ -14,6 +14,9 @@
 # sempre "source"ado, nunca executado -- não define "set -e": herda as
 # opções de shell de quem importa.
 #
+# 2026.nov  mlabru  cls_setup_pythonpath: pacote Python comum (cls_common)
+#                   por CLS_PYLIB, no lugar dos symlinks apps/{dbase,radar,util}
+#
 # 2026.nov  mlabru  CLS_LIB obrigatória (passo 2): sai o symlink cls_common.sh
 #                   da raiz do repo; sem cls.env/CLS_LIB, erro explícito
 #
@@ -99,5 +102,11 @@ source "${CLS_LIB}/cls_common.sh"
 # source, antes de qualquer mkdir/log/lock de quem importou
 cls_check_test_env -b "${NWC_PATH}" "${NWC_PATH}" "${NWC_DBASE_FILE}" \
                       "${NWC_CAPPI_DIR}" "${NWC_LOG_DIR}" || exit 1
+
+# < pacote Python comum >--------------------------------------------------------------
+
+# cls_common (dbase, radar, util; CLS_PYLIB no cls.env) no PYTHONPATH,
+# exportado para todo programa Python chamado daqui (cls_common.sh)
+cls_setup_pythonpath || exit 1
 
 # < the end >--------------------------------------------------------------------------

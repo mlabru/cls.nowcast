@@ -24,8 +24,8 @@ import tline.cappi_record as cr
 import tline.slot_status as ss
 import tline.timeline as tl
 import tline.tl_collection as tc
-import dbase.vol_record as vr
-import dbase.vol_product_key as pk
+import cls_common.dbase.vol_record as vr
+import cls_common.dbase.vol_product_key as pk
 
 # < helpers >──────────────────────────────────────────────────────────────────────────
 

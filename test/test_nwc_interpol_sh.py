@@ -211,7 +211,7 @@ class TestMain:
         llst_calls = _calls(lpth_proj)
         assert ["nwcInterpolate", "nwcSequences"] == [lt[0] for lt in llst_calls]
         assert all(pathlib.Path(lt[1]) == lpth_proj for lt in llst_calls)
-        assert all(lt[2].split(":")[:2] == [str(lpth_proj / "apps"), str(lpth_proj / "apps" / "util")]
+        assert all(lt[2].split(":")[:2] == [str(lpth_proj / "apps"), os.environ["CLS_PYLIB"]]
                    for lt in llst_calls)
 
         ls_log = (lpth_proj / "logs" / "nwc_interpol.log").read_text()

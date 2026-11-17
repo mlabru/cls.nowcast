@@ -31,6 +31,8 @@ dist_beam, altitude MSL x acima do radar, extensão/resolução) são herdadas
 dos três caminhos originais -- convergi-las é uma decisão separada, que muda
 as saídas.
 
+2026.nov  mlabru  imports cls_common.* (pacote do repo cls.common, via
+                  CLS_PYLIB; antes symlinks de diretório)
 2026.out  mlabru  limpeza para legibilidade: traços de debug ">> função" e o
                   setLevel do módulo removidos (quem configura o nível é a
                   aplicação), logs com % no lugar de f-string, comentários de
@@ -70,8 +72,8 @@ import numpy as np
 import pyart
 
 # radar
-import radar.rd_gamic_reader as gr
-import radar.rd_pyart_adapter as pa
+import cls_common.radar.rd_gamic_reader as gr
+import cls_common.radar.rd_pyart_adapter as pa
 
 # < logging >──────────────────────────────────────────────────────────────────────────
 

@@ -10,6 +10,8 @@ VolumeRecord é compartilhado com o 21.mvol (symlink apps/dbase) e
 não pode ganhar campos do nowcast — por isso a composição em vez de herança
 ou cópia.
 
+2026.nov  mlabru  imports cls_common.* (pacote do repo cls.common, via
+                  CLS_PYLIB; antes symlinks de diretório)
 2026.out  mlabru  refatoração para legibilidade: docstrings; origens válidas em
                   slot_status.CT_FILLED_STATUSES
 2026.set  mlabru  vol_record/vol_product_key importados de dbase (apps/dbase)
@@ -26,8 +28,8 @@ import pathlib
 
 # locals
 import tline.slot_status as ss
-import dbase.vol_record as vr
-import dbase.vol_product_key as pk
+import cls_common.dbase.vol_record as vr
+import cls_common.dbase.vol_product_key as pk
 
 # < CappiRecord >─────────────────────────────────────────────────────────────────────
 

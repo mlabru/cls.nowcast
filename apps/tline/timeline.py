@@ -23,6 +23,8 @@ como a série é montada (Timeline.from_records -> _build):
 este pacote (tline) não conhece banco nem arquivos de configuração: quem o
 usa (work/nwc_series) entrega os CappiRecord e os parâmetros.
 
+2026.nov  mlabru  imports cls_common.* (pacote do repo cls.common, via
+                  CLS_PYLIB; antes symlinks de diretório)
 2026.out  mlabru  refatoração para legibilidade: _build -> _place_record com
                   retornos antecipados; _iter_missing_runs() é o único laço
                   que percorre lacunas (antes repetido em _calculate_gaps e
@@ -70,7 +72,7 @@ import tline.cappi_record as cr
 import tline.slot_status as ss
 import tline.tl_consts as ct
 import tline.tl_slot as ts
-import dbase.vol_product_key as pk
+import cls_common.dbase.vol_product_key as pk
 
 # < logging >──────────────────────────────────────────────────────────────────────────
 

@@ -6,6 +6,8 @@ Copyright (c) 1995-2026, Instituto de Controle do Espaço Aéreo
 tl_collection
 conjunto de Timelines, uma por produto (estação + alcance)
 
+2026.nov  mlabru  imports cls_common.* (pacote do repo cls.common, via
+                  CLS_PYLIB; antes symlinks de diretório)
 2026.out  mlabru  refatoração para legibilidade: campos interval/tolerance/
                   max_interpolated_gap removidos (eram gravados e nunca
                   lidos: cada Timeline guarda os seus); docstrings
@@ -29,7 +31,7 @@ import typing
 import tline.cappi_record as cr
 import tline.timeline as tl
 import tline.tl_consts as ct
-import dbase.vol_product_key as pk
+import cls_common.dbase.vol_product_key as pk
 
 # < TimelineCollection >───────────────────────────────────────────────────────────────
 

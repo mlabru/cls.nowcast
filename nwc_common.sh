@@ -68,8 +68,10 @@ nwc_enter_run_dir()
 
 # -------------------------------------------------------------------------------------
 # prepara o python3 dos estágios: ativa o virtualenv NWC_VENV (Py-ART, h5py,
-# OpenCV) só se ele existir, e põe apps/ e apps/util no PYTHONPATH (apps/
-# não é um package; os módulos são importados como work.*, tline.*, ...).
+# OpenCV) só se ele existir, e põe apps/ na frente do PYTHONPATH, que já
+# traz o pacote comum cls_common (CLS_PYLIB, cls_setup_pythonpath no
+# nwc_cfg.sh).  apps/ não é um package; os módulos são importados como
+# work.*, tline.*, ... e o código comum como cls_common.dbase/radar.*
 #
 # uso: nwc_setup_python
 #
@@ -79,7 +81,7 @@ nwc_setup_python()
         source "${NWC_VENV}/bin/activate"
     fi
 
-    export PYTHONPATH="${NWC_LIB_DIR}/apps:${NWC_LIB_DIR}/apps/util${PYTHONPATH:+:${PYTHONPATH}}"
+    export PYTHONPATH="${NWC_LIB_DIR}/apps${PYTHONPATH:+:${PYTHONPATH}}"
 
 } # nwc_setup_python
 

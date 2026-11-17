@@ -130,7 +130,7 @@ def test_sucesso(tmp_path):
     assert 0 == lproc.returncode, lproc.stderr
     ((ls_cwd, ls_path),) = _calls(lpth_proj)
     assert pathlib.Path(ls_cwd) == lpth_proj
-    assert ls_path.split(":")[:2] == [str(lpth_proj / "apps"), str(lpth_proj / "apps" / "util")]
+    assert ls_path.split(":")[:2] == [str(lpth_proj / "apps"), os.environ["CLS_PYLIB"]]
 
     ls_log = (lpth_proj / "logs" / "nwc_convert.log").read_text()
     assert "iniciando conversão" in ls_log and "conversão concluída." in ls_log
@@ -196,7 +196,7 @@ def test_nwc_home_move_cwd_logs_e_lock(tmp_path):
 
     assert 0 == lproc.returncode, lproc.stderr
     # código do projeto, cwd/logs/lock na raiz de execução
-    assert [(str(lpth_home), f"{lpth_proj}/apps:{lpth_proj}/apps/util")] == _calls(lpth_proj)
+    assert [(str(lpth_home), f"{lpth_proj}/apps:{os.environ['CLS_PYLIB']}")] == _calls(lpth_proj)
     assert (lpth_home / "logs" / "nwc_convert.log").exists()
     assert (lpth_home / "data" / "state" / ".nwc_convert_instance.lock").exists()
     assert not (lpth_proj / "logs").exists()

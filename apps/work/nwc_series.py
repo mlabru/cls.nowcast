@@ -10,6 +10,8 @@ séries temporais (TimelineCollection) a partir dos produtos de
 ponte entre o banco e o domínio: tline não conhece SQLite, e as etapas
 (interpolação, sequências) não montam Timeline à mão.
 
+2026.nov  mlabru  imports cls_common.* (pacote do repo cls.common, via
+                  CLS_PYLIB; antes symlinks de diretório)
 2026.out  mlabru  refatoração para legibilidade: row_to_record dividido
                   (_volume_record_of); epoch -> datetime por nwc_time
 2026.out  mlabru  collection_of(): parâmetros das Timelines num lugar só (a
@@ -41,8 +43,8 @@ import work.nwc_time as nt
 import tline.cappi_record as cr
 import tline.slot_status as ss
 import tline.tl_collection as tc
-import dbase.vol_record as vr
-import dbase.vol_product_key as pk
+import cls_common.dbase.vol_record as vr
+import cls_common.dbase.vol_product_key as pk
 
 # < constants >────────────────────────────────────────────────────────────────────────
 
