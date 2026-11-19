@@ -6,6 +6,10 @@ Copyright (c) 1995-2026, Instituto de Controle do Espaço Aéreo
 conftest
 fixtures compartilhadas pela suite de testes.
 
+2026.nov  mlabru  collect_ignore removido junto com test_vb_blend.py e
+                  test_vol_blender.py: o blend foi abandonado de vez (o
+                  vol_blender.sh também saiu do 21.mvol) e os dois testes não
+                  rodavam em lugar nenhum
 2026.nov  mlabru  mem_db migra o banco (cls_common.dbase.schema) antes do
                   create_schema, que não cria mais tabelas
 2026.out  mlabru  isolated_env (autouse): sem NWC_*/MET_* herdados do shell
@@ -74,12 +78,6 @@ if os.environ["CLS_PYLIB"] not in os.environ.get("PYTHONPATH", "").split(":"):
 import work.nwc_config as cf
 import work.nwc_database as db
 import work.nwc_presets as ps
-
-# < collection >───────────────────────────────────────────────────────────────────────
-
-# apps/blend/ ficou como versão antiga (depende de radar.rd_radar, que foi
-# para o 21.mvol) e vol_blender.sh só existe no 21.mvol — lá esses testes rodam
-collect_ignore = ["test_vb_blend.py", "test_vol_blender.py"]
 
 # ─────────────────────────────────────────────────────────────────────────────────────
 @pytest.fixture(autouse=True)

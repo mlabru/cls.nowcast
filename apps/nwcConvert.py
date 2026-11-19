@@ -48,6 +48,8 @@ códigos de retorno (contrato com o nwc_convert.sh): 0 ok, 3 algum volume
 falhou (retentado no próximo ciclo), 2 erro fatal (esquema, banco); 1 é o
 rc do próprio Python numa exceção não capturada (import, config.ini).
 
+2026.nov  mlabru  cc.read_radar(mvol) sem leitor/campo: o cp_core ficou só
+                  com o leitor do Py-ART (o "gamic" próprio era código morto)
 2026.out  mlabru  refatoração para legibilidade: persist/plan/worker_convert
                   divididos em funções de um passo só; pool em nwc_pool;
                   build_filename e save_cappi vindos de nwc_cappi_path e
@@ -409,7 +411,7 @@ def _grid_volume(fpth_mvol: pathlib.Path, f_cappi_cfg: cc.CappiConfig) -> tuple:
     if not fpth_mvol.is_file():
         raise FileNotFoundError(f"arquivo não encontrado: {fpth_mvol}")
 
-    l_radar = cc.read_radar(fpth_mvol, f_cappi_cfg.reader, f_cappi_cfg.field_name)
+    l_radar = cc.read_radar(fpth_mvol)
 
     ls_coverage_field = cc.add_coverage_field(l_radar)
     l_grid = cc.grid_radar(l_radar, f_cappi_cfg, (ls_coverage_field,))

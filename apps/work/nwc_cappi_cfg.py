@@ -7,14 +7,20 @@ nwc_cappi_cfg
 presets de geração dos CAPPIs .npy do nowcast, um por alcance do radar.
 
 os parâmetros de gridding são uma decisão do nowcast (entrada do RainNet),
-por isso vivem aqui e não no núcleo cappi.cp_core (apps/cappi, também usado
-pelo visualizador do 21.mvol via symlink), que fica só com a mecânica (CappiConfig, read_radar, grid_radar, ...).
+por isso vivem aqui e não no núcleo cappi.cp_core, que fica só com a
+mecânica (CappiConfig, read_radar, grid_radar, ...).
 
 cada preset tem um identificador versionado (SCappiPreset.id, definido em
 nwc_presets) que é a chave do produto gerado: mudar qualquer parâmetro de um
 preset exige um id novo, para que .npy diferentes nunca se misturem numa
 série.
 
+2026.nov  mlabru  CappiConfig enxuta (código morto do cp_core removido): sem
+                  reader/altitude_ref/extent_mode/resolution_m, que tinham um
+                  único valor possível aqui; a justificativa de min_radius,
+                  Barnes2 e dist_beam, que estava no extinto
+                  cp_core.CFG_VIEWER, veio para cá.  Mesmos kwargs de
+                  gridding, CAPPI byte a byte igual
 2026.out  mlabru  refatoração para legibilidade: logger sem uso removido;
                   preset_for usa a mesma mensagem de erro de nwc_presets
 2026.set  mlabru  v2 (nwc_presets): mesma CappiConfig do v1; a diferença (cobertura
@@ -31,7 +37,7 @@ from __future__ import annotations
 
 import dataclasses
 
-# cappi (núcleo CAPPI deste projeto; o 21.mvol o usa via symlink)
+# cappi (núcleo CAPPI deste projeto)
 import cappi.cp_core as cc
 
 # locals
@@ -55,21 +61,24 @@ class SCappiPreset:
 # idêntico ao antigo cp_core.CFG_NOWCAST, para que os .npy já gerados pelo
 # 21.mvol continuem na mesma série sem reprocessamento.
 #
-# (a justificativa de min_radius 1750 m, Barnes2 e dist_beam está no preset
-# cp_core.CFG_VIEWER: o default de 250 m causa artefatos de "penas" em radar
-# de longo alcance; Barnes2 dá campos contínuos, melhores para a interpolação
-# por optical flow; dist_beam faz o raio de influência crescer com a
-# distância, acompanhando o alargamento do feixe)
-CFG_NWC_250 = cc.CappiConfig(reader="pyart",
-                             field_name="corrected_reflectivity",
+# - min_radius (m) é o parâmetro mais sensível.  O default de 250 m do Py-ART
+#   é inadequado para radar de precipitação de longo alcance: o tutorial
+#   oficial do Py-ART mostra que 1750 m elimina os artefatos de "penas" da
+#   projeção polar -> cartesiana.  Regra prática: min_radius ≈ resolução
+#   azimutal na borda do grid (feixe de 2° a 240 km: 240 000 m × tan(1°) ≈
+#   4 200 m); 1750 m é o compromisso típico.
+# - Barnes2 é a implementação correta de Barnes (Pauley & Wu 1990) e dá
+#   campos contínuos, melhores para a interpolação por optical flow;
+#   "Nearest" é mais rápido mas introduz artefatos em blocos.
+# - dist_beam faz o raio de influência crescer com a distância ao radar,
+#   acompanhando o alargamento físico do feixe.
+# - o eixo Z é relativo ao radar, e a grade fica centrada nele.
+CFG_NWC_250 = cc.CappiConfig(field_name="corrected_reflectivity",
                              z_min_m=3000.0,
                              z_max_m=3000.0,
                              n_levels=1,
-                             altitude_ref="radar",
-                             extent_mode="fixed",
                              extent_m=250000.0,
                              shape_xy=(500, 500),
-                             resolution_m=None,
                              weighting_function="Barnes2",
                              gridding_algo="map_gates_to_grid",
                              roi_func="dist_beam",

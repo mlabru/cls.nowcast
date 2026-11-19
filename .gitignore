@@ -1,15 +1,13 @@
 .bkp/
 .claude/
 .doc/
-.gpt/
 logs/
-.new/
-.old/
 __pycache__/
 .pytest_cache/
-tst_env/
-.venv/
 
+# sem barra: o .venv da raiz é um symlink para o venv da máquina, e
+# ".venv/" só casa com diretório
+.venv
 .env
 
 *~
@@ -19,18 +17,12 @@ tst_env/
 *.mvol
 *.npy
 
-# bancos SQLite (o catalog.db compartilhado mora em 27.nowcast/04.dvl/data/dbase)
+# bancos SQLite (o catalog.db compartilhado mora em data/dbase)
 *.db
 *.db-shm
 *.db-wal
 
-# intermediários por execução (VOL_TEMP; ex: PNGs do volViewer em data/temp/viewer)
-data/temp/
-
-# dados de execução do pipeline (saídas, estado, trava, sequência do ffmpeg):
-# não são código.
-data/cache/*
+# dados de execução do pipeline (CAPPIs, banco, estado, trava): não são código
 data/cappi/*
 data/dbase/*
-data/output/*
 data/state/*
