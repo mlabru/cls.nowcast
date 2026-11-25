@@ -6,6 +6,7 @@ Copyright (c) 1995-2026, Instituto de Controle do Espaço Aéreo
 test_nwc_config
 testes da leitura do config.ini
 
+2026.nov  mlabru  CLS_DBASE_FILE/CLS_CAPPI_DIR depois dos NWC_*
 2026.out  mlabru  [paths] sobreposto pelo ambiente; trava CLS_ENV=test em init()
 2026.set  mlabru  seção opcional [convert]
 2026.set  mlabru  initial version (Linux/Python)
@@ -172,6 +173,20 @@ def test_paths_sobrepostos_pelo_ambiente(tmp_path, monkeypatch):
     assert pathlib.Path("/outro/catalog.db") == lcfg.database
     # vazio = config.ini
     assert tmp_path / "cappi" == lcfg.cappi_dir
+    assert tmp_path / "logs" / "x.log" == lcfg.log_file
+
+def test_paths_do_cls_env_depois_dos_nwc(tmp_path, monkeypatch):
+    # CLS_* (cls.env, os mesmos do mvol/oflow) valem quando não há NWC_*
+    monkeypatch.setenv("CLS_DBASE_FILE", "/cls/catalog.db")
+    monkeypatch.setenv("CLS_CAPPI_DIR", "/cls/cappi")
+    monkeypatch.setenv("NWC_CAPPI_DIR", "/nwc/cappi")
+
+    lcfg = cf.load_config(_write(tmp_path))
+
+    assert pathlib.Path("/cls/catalog.db") == lcfg.database
+    # NWC_* vence CLS_*
+    assert pathlib.Path("/nwc/cappi") == lcfg.cappi_dir
+    # log_dir não tem CLS_*: config.ini
     assert tmp_path / "logs" / "x.log" == lcfg.log_file
 
 def test_log_dir_do_ambiente_leva_o_log_file(tmp_path, monkeypatch):

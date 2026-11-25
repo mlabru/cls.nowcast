@@ -6,6 +6,8 @@ Copyright (c) 1995-2026, Instituto de Controle do Espaço Aéreo
 conftest
 fixtures compartilhadas pela suite de testes.
 
+2026.nov  mlabru  isolated_env tira também CLS_DBASE_FILE/CLS_CAPPI_DIR/CLS_ROOT
+                  (agora sobrepõem o config.ini) e NWC_CHECK_MAX_AGE_MIN
 2026.nov  mlabru  collect_ignore removido junto com test_vb_blend.py e
                   test_vol_blender.py: o blend foi abandonado de vez (o
                   vol_blender.sh também saiu do 21.mvol) e os dois testes não
@@ -83,11 +85,14 @@ import work.nwc_presets as ps
 @pytest.fixture(autouse=True)
 def isolated_env(monkeypatch):
     """
-    remove do ambiente as sobreposições de caminho do nwc_cfg.sh e a trava
-    CLS_ENV=test; os subprocessos dos testes herdam o ambiente limpo
+    remove do ambiente as sobreposições de caminho (NWC_* do nwc_cfg.sh e
+    CLS_* do cls.env), o limite do nwc_check.sh e a trava CLS_ENV=test; os
+    subprocessos dos testes herdam o ambiente limpo
     """
-    for ls_var in (*cf.CDCT_PATH_ENV.values(), "NWC_PATH", "NWC_HOME", "NWC_VENV", "CLS_ENV",
-                   "CLS_TST_ROOT", "MET_ENV", "MET_TST_ROOT"):
+    llst_path_vars = [ls_var for lt_vars in cf.CDCT_PATH_ENV.values() for ls_var in lt_vars]
+
+    for ls_var in (*llst_path_vars, "NWC_PATH", "NWC_HOME", "NWC_VENV", "NWC_CHECK_MAX_AGE_MIN",
+                   "CLS_ROOT", "CLS_ENV", "CLS_TST_ROOT", "MET_ENV", "MET_TST_ROOT"):
         monkeypatch.delenv(ls_var, raising=False)
 
 # ─────────────────────────────────────────────────────────────────────────────────────

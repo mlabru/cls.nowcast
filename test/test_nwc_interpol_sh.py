@@ -11,6 +11,7 @@ testes do nwc_interpol.sh:
   (nunca toca no data/ compartilhado): ordem dos estágios, rc, lock de
   instância, destino de stdout/stderr, cwd e PYTHONPATH.
 
+2026.nov  mlabru  heartbeat NWC_INTERPOL_OK_FILE só com os dois estágios em 0
 2026.out  mlabru  NWC_VENV escolhe o virtualenv (padrão ~/.venv)
 2026.out  mlabru  nwc_cfg.sh/nwc_common.sh/cls_common.sh copiados para o projeto falso; a
                   trava checa as sobreposições NWC_* (o config.ini é do Python)
@@ -199,6 +200,13 @@ class TestCheckLogSize:
 
 # < main >─────────────────────────────────────────────────────────────────────────────
 
+def _heartbeat(fpth_proj: pathlib.Path) -> pathlib.Path:
+    """
+    heartbeat do nwc_interpol.sh na raiz de execução
+    """
+    # ok
+    return fpth_proj / "data" / "state" / "nwc_interpol.ok"
+
 class TestMain:
 
     def test_sucesso(self, tmp_path):
@@ -220,6 +228,8 @@ class TestMain:
         assert "[warn]" not in ls_log and "[error]" not in ls_log
         # diretório do lock criado pelo script
         assert (lpth_proj / "data" / "state" / ".nowcast_instance.lock").exists()
+        # heartbeat "<epoch> <iso>"
+        assert _heartbeat(lpth_proj).read_text().split()[0].isdigit()
 
     def test_stdout_no_log_stderr_no_err(self, tmp_path):
         lpth_proj = _project(tmp_path)
@@ -247,6 +257,8 @@ class TestMain:
         ls_log = (lpth_proj / "logs" / "nwc_interpol.log").read_text()
         assert "[warn]: nwcInterpolate.py terminou com rc=1" in ls_log
         assert "nowcast interpolate concluído." in ls_log
+        # sai com 0, mas sem heartbeat: interpolação que falha sempre alarma
+        assert not _heartbeat(lpth_proj).exists()
 
     def test_falha_nas_sequencias_sai_com_o_rc(self, tmp_path):
         lpth_proj = _project(tmp_path, fi_rc_seq=3)
@@ -257,6 +269,7 @@ class TestMain:
         ls_log = (lpth_proj / "logs" / "nwc_interpol.log").read_text()
         assert "[error]: nwcSequences.py falhou (rc=3)" in ls_log
         assert "nowcast interpolate concluído." not in ls_log
+        assert not _heartbeat(lpth_proj).exists()
 
     def test_lock_ocupado_sai_sem_rodar(self, tmp_path):
         lpth_proj = _project(tmp_path)
@@ -270,6 +283,7 @@ class TestMain:
         assert 0 == lproc.returncode, lproc.stderr
         assert [] == _calls(lpth_proj)
         assert "nowcast já em execução; saindo." in (lpth_proj / "logs" / "nwc_interpol.log").read_text()
+        assert not _heartbeat(lpth_proj).exists()
 
     def test_ativa_o_venv_se_existir(self, tmp_path):
         lpth_proj = _project(tmp_path)

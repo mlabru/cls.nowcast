@@ -8,11 +8,22 @@
 # os parâmetros de algoritmo (como: timeline, interpolação, sequências,
 # conversão) continuam no config.ini, lido e validado pelo Python
 # (apps/work/nwc_config.py).  Precedência de um caminho do pipeline:
-# argumento de linha de comando > NWC_* do ambiente > [paths] do config.ini. 
-# O shell nunca lê o config.ini, e o Python nunca lê este arquivo.
+# argumento de linha de comando > NWC_* do ambiente > CLS_DBASE_FILE/
+# CLS_CAPPI_DIR (cls.env, os mesmos do 21.mvol e do 25.oflow) > [paths] do
+# config.ini.  O shell nunca lê o config.ini, e o Python nunca lê este
+# arquivo (o nwc_config aplica a mesma precedência a um programa rodado
+# direto, sem este arquivo).
 #
 # sempre "source"ado, nunca executado -- não define "set -e": herda as
 # opções de shell de quem importa.
+#
+# 2026.nov  mlabru  - NWC_DBASE_FILE/NWC_CAPPI_DIR caem para CLS_DBASE_FILE/
+#                     CLS_CAPPI_DIR do cls.env, como VOL_DBASE_FILE e
+#                     OFL_CATALOG_DB: o cls.env passa a ser a fonte única do
+#                     banco e dos CAPPIs para os três projetos
+#                   - heartbeats NWC_CONVERT_OK_FILE/NWC_INTERPOL_OK_FILE e o
+#                     limite NWC_CHECK_MAX_AGE_MIN (nwc_check.sh), como no
+#                     21.mvol (vol_check.sh) e no 25.oflow (ofl_check.sh)
 #
 # 2026.nov  mlabru  cls_setup_pythonpath: pacote Python comum (cls_common)
 #                   por CLS_PYLIB, no lugar dos symlinks apps/{dbase,radar,util}
@@ -71,10 +82,20 @@ NWC_STATE="${NWC_PATH}/data/state"
 NWC_CONVERT_INSTANCE_LOCK="${NWC_STATE}/.nwc_convert_instance.lock"
 NWC_INSTANCE_LOCK="${NWC_STATE}/.nowcast_instance.lock"
 
+# heartbeats: último sucesso de cada cron (cls_heartbeat), conferidos pelo
+# nwc_check.sh.  Só uma execução em que todos os estágios saíram com 0 grava
+# o seu.  [env] limite: 60 min = 6 ciclos de 10 min -- um volume que derruba
+# a conversão gasta [convert] max_retries (3) ciclos antes de virar FAILED
+# definitivo, e não deve alarmar sozinho
+NWC_CONVERT_OK_FILE="${NWC_STATE}/nwc_convert.ok"
+NWC_INTERPOL_OK_FILE="${NWC_STATE}/nwc_interpol.ok"
+NWC_CHECK_MAX_AGE_MIN="${NWC_CHECK_MAX_AGE_MIN:-60}"
+
 # sobreposições do [paths] do config.ini (vazio = usar o config.ini);
-# relativos a NWC_PATH, como os do config.ini
-NWC_DBASE_FILE="${NWC_DBASE_FILE:-}"
-NWC_CAPPI_DIR="${NWC_CAPPI_DIR:-}"
+# relativos a NWC_PATH, como os do config.ini.  Banco e CAPPIs:
+# NWC_* > CLS_* (cls.env) > config.ini
+NWC_DBASE_FILE="${NWC_DBASE_FILE:-${CLS_DBASE_FILE:-}}"
+NWC_CAPPI_DIR="${NWC_CAPPI_DIR:-${CLS_CAPPI_DIR:-}}"
 NWC_LOG_DIR="${NWC_LOG_DIR:-}"
 
 export NWC_DBASE_FILE NWC_CAPPI_DIR NWC_LOG_DIR

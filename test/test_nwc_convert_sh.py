@@ -10,6 +10,8 @@ script em tmp_path, com um nwcConvert.py falso (nunca toca no data/
 compartilhado): rc (3 só avisa, outro sai), lock de instância,
 stdout/stderr, cwd e PYTHONPATH.
 
+2026.nov  mlabru  heartbeat NWC_CONVERT_OK_FILE só com rc 0; NWC_DBASE_FILE/
+                  NWC_CAPPI_DIR caem para CLS_DBASE_FILE/CLS_CAPPI_DIR
 2026.out  mlabru  nwc_cfg.sh/nwc_common.sh/cls_common.sh copiados para o projeto falso; a
                   trava checa as sobreposições NWC_* (o config.ini é do Python)
 2026.set  mlabru  initial version (Linux/Python)
@@ -107,6 +109,14 @@ def _calls(fpth_proj: pathlib.Path) -> list:
     # ok
     return [tuple(ls.split("|")) for ls in lpth.read_text().splitlines()] if lpth.exists() else []
 
+# -------------------------------------------------------------------------------------
+def _heartbeat(fpth_root: pathlib.Path) -> pathlib.Path:
+    """
+    heartbeat do nwc_convert.sh na raiz de execução (NWC_PATH)
+    """
+    # ok
+    return fpth_root / "data" / "state" / "nwc_convert.ok"
+
 # < testes >───────────────────────────────────────────────────────────────────────────
 
 def test_no_main_so_carrega_as_funcoes(tmp_path):
@@ -137,6 +147,8 @@ def test_sucesso(tmp_path):
     # stdout descartado; stderr no .err
     assert "stdout do convert" not in lproc.stdout + lproc.stderr + ls_log
     assert "stderr do convert\n" == (lpth_proj / "logs" / "nwcConvert.err").read_text()
+    # heartbeat "<epoch> <iso>"
+    assert _heartbeat(lpth_proj).read_text().split()[0].isdigit()
 
 # ─────────────────────────────────────────────────────────────────────────────────────
 def test_volume_que_falhou_so_avisa(tmp_path):
@@ -148,6 +160,8 @@ def test_volume_que_falhou_so_avisa(tmp_path):
     ls_log = (lpth_proj / "logs" / "nwc_convert.log").read_text()
     assert "[warn]: nwcConvert.py: algum volume falhou (rc=3)" in ls_log
     assert "conversão concluída." in ls_log
+    # sai com 0, mas sem heartbeat: falha em todo ciclo precisa alarmar
+    assert not _heartbeat(lpth_proj).exists()
 
 # ─────────────────────────────────────────────────────────────────────────────────────
 def test_excecao_do_python_e_erro(tmp_path):
@@ -161,6 +175,7 @@ def test_excecao_do_python_e_erro(tmp_path):
     ls_log = (lpth_proj / "logs" / "nwc_convert.log").read_text()
     assert "[error]: nwcConvert.py falhou (rc=1)" in ls_log
     assert "conversão concluída." not in ls_log
+    assert not _heartbeat(lpth_proj).exists()
 
 # ─────────────────────────────────────────────────────────────────────────────────────
 def test_erro_fatal_sai_com_o_rc(tmp_path):
@@ -185,6 +200,7 @@ def test_lock_ocupado_sai_sem_converter(tmp_path):
     assert 0 == lproc.returncode, lproc.stderr
     assert [] == _calls(lpth_proj)
     assert "conversão já em execução" in (lpth_proj / "logs" / "nwc_convert.log").read_text()
+    assert not _heartbeat(lpth_proj).exists()
 
 # < NWC_HOME e trava CLS_ENV=test >───────────────────────────────────────────────────
 
@@ -255,6 +271,50 @@ def test_trava_recusa_nwc_home_padrao(tmp_path):
     lproc = _run(lpth_proj, fdct_env={"CLS_ENV": "test", "CLS_TST_ROOT": str(tmp_path / "tst")})
 
     assert 1 == lproc.returncode
+    assert [] == _calls(lpth_proj)
+
+# < CLS_DBASE_FILE/CLS_CAPPI_DIR (cls.env) >──────────────────────────────────────────
+
+def _sourced_paths(fpth_proj: pathlib.Path, fdct_env: dict) -> list:
+    """
+    NWC_DBASE_FILE e NWC_CAPPI_DIR exportados pelo nwc_cfg.sh
+    """
+    lproc = subprocess.run(["bash", "-c", f'NWC_CONVERT_NO_MAIN=true; source "{fpth_proj / CS_SCRIPT}"; '
+                                          'echo "$NWC_DBASE_FILE|$NWC_CAPPI_DIR"'],
+                           capture_output=True, text=True,
+                           env={**_env(fpth_proj.parent), **fdct_env}, cwd=fpth_proj.parent)
+    assert 0 == lproc.returncode, lproc.stderr
+
+    # ok
+    return lproc.stdout.strip().split("|")
+
+def test_caminhos_do_cls_env_quando_nao_ha_nwc(tmp_path):
+    lpth_proj = _project(tmp_path)
+
+    assert ["/cls/catalog.db", "/cls/cappi"] == \
+        _sourced_paths(lpth_proj, {"CLS_DBASE_FILE": "/cls/catalog.db", "CLS_CAPPI_DIR": "/cls/cappi"})
+
+def test_nwc_vence_cls_env(tmp_path):
+    lpth_proj = _project(tmp_path)
+
+    assert ["/nwc/catalog.db", "/cls/cappi"] == \
+        _sourced_paths(lpth_proj, {"CLS_DBASE_FILE": "/cls/catalog.db", "CLS_CAPPI_DIR": "/cls/cappi",
+                                   "NWC_DBASE_FILE": "/nwc/catalog.db"})
+
+def test_sem_nenhum_fica_vazio_e_vale_o_config_ini(tmp_path):
+    assert ["", ""] == _sourced_paths(_project(tmp_path), {})
+
+def test_trava_recusa_cls_env_fora_da_raiz(tmp_path):
+    # o banco que veio do cls.env também passa pela trava CLS_ENV=test
+    lpth_proj = _project(tmp_path)
+    lpth_home = _tst_home(tmp_path)
+
+    lproc = _run(lpth_proj, fdct_env={"NWC_HOME": str(lpth_home), "CLS_ENV": "test",
+                                      "CLS_TST_ROOT": str(tmp_path / "tst"),
+                                      "CLS_DBASE_FILE": "/srv/prod/catalog.db"})
+
+    assert 1 == lproc.returncode
+    assert "'/srv/prod/catalog.db' fora de" in lproc.stderr
     assert [] == _calls(lpth_proj)
 
 # < the end >──────────────────────────────────────────────────────────────────────────

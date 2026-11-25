@@ -23,6 +23,13 @@
 # nwc_interpol.sh: uma interpolação lenta não atrasa a conversão, e
 # vice-versa.
 #
+# 2026.nov  mlabru  heartbeat NWC_CONVERT_OK_FILE (cls_heartbeat) só quando o
+#                   nwcConvert.py sai com 0, conferido pelo nwc_check.sh, como
+#                   no 21.mvol/25.oflow: os crons só registram falhas nos
+#                   próprios logs, e um cron removido, um host parado ou um
+#                   lock preso não geram erro nenhum.  O rc 3 continua saindo
+#                   com 0, mas sem heartbeat
+#
 # 2026.out  mlabru  - normalização com 21.mvol/25.oflow: corpo do topo em
 #                     funções de um passo (acquire_instance_lock,
 #                     run_convert) e main(), como o vol_register.sh;
@@ -53,7 +60,8 @@
 #
 # 2026.set  mlabru  initial version (Linux/Bash)
 
-# depends on: nwc_cfg.sh, nwc_common.sh, python3, flock, apps/nwcConvert.py
+# depends on: nwc_cfg.sh, nwc_common.sh (cls_common.sh: cls_heartbeat), python3,
+#             flock, apps/nwcConvert.py
 #             (e as dependências dele: numPy, Py-ART, h5py)
 
 set -euo pipefail
@@ -116,7 +124,8 @@ run_convert()
 #   1. raiz de execução, diretórios, lock de instância, rotação do log do
 #      filho, venv e PYTHONPATH;
 #   2. conversão (nwcConvert.py) -- rc 3 só avisa; outro rc != 0 encerra
-#      com o mesmo rc.
+#      com o mesmo rc;
+#   3. heartbeat de sucesso (NWC_CONVERT_OK_FILE), só com rc 0.
 #
 main()
 {
@@ -141,12 +150,19 @@ main()
     run_convert || li_rc=$?
 
     if [ "${li_rc}" -eq 3 ]; then
-        # falha em algum volume: rotineiro, retentado na próxima execução
+        # falha em algum volume: rotineiro, retentado na próxima execução; sai
+        # com 0, mas sem heartbeat -- se toda execução falhar em algum volume
+        # (disco cheio, Py-ART quebrado só na leitura), o nwc_check.sh alerta
         log "[warn]: nwcConvert.py: algum volume falhou (rc=3); veja processing_log, o [log] file do config.ini e ${NWC_LOG_CONVERT_ERR}"
 
     elif [ "${li_rc}" -ne 0 ]; then
         log "[error]: nwcConvert.py falhou (rc=${li_rc}); veja o [log] file do config.ini e ${NWC_LOG_CONVERT_ERR}"
         exit "${li_rc}"
+    fi
+
+    # 3. heartbeat de sucesso (conferido pelo nwc_check.sh), só com rc 0
+    if [ "${li_rc}" -eq 0 ]; then
+        cls_heartbeat "${NWC_CONVERT_OK_FILE}"
     fi
 
     log "[info]: conversão concluída."

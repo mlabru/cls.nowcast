@@ -14,13 +14,20 @@ fluxo (init(), chamado uma vez por programa, antes do argparse):
   3. create_directories(): cria cappi_dir, log_dir e o diretório do banco;
   4. configure_logging(): arquivo + console, em UTC.
 
-o [paths] pode ser sobreposto pelo ambiente (NWC_CAPPI_DIR, NWC_DBASE_FILE,
-NWC_LOG_DIR; vazio = config.ini).  Precedência: CLI > ambiente > config.ini.
+o [paths] pode ser sobreposto pelo ambiente: NWC_CAPPI_DIR, NWC_DBASE_FILE,
+NWC_LOG_DIR e, depois deles, CLS_CAPPI_DIR e CLS_DBASE_FILE (cls.env, os
+mesmos do 21.mvol e do 25.oflow); vazio = não definido.  Precedência:
+CLI > NWC_* > CLS_* > config.ini.
 
 para acrescentar uma opção: um campo em SConfig (com default, se a opção for
 opcional), a leitura/validação na _read_<seção> correspondente e um teste em
 test/test_nwc_config.py.
 
+2026.nov  mlabru  CLS_DBASE_FILE/CLS_CAPPI_DIR (cls.env) depois dos NWC_* e antes
+                  do config.ini, como no vol_cfg.sh/ofl_cfg.sh: os três
+                  projetos só concordavam sobre o banco porque os padrões
+                  coincidiam, e mudar o cls.env mudava o mvol e o oflow, mas
+                  não o nowcast
 2026.nov  mlabru  trava: CLS_ENV/CLS_TST_ROOT (prefixo met -> cls), ainda aceitando
                   MET_ENV/MET_TST_ROOT na transição
 2026.out  mlabru  refatoração para legibilidade: load_config dividido em
@@ -93,10 +100,11 @@ CS_CONFIG_FILE = "config.ini"
 # seções obrigatórias
 CT_REQUIRED_SECTIONS = ("database", "interpolate", "log", "paths", "sequences", "timeline")
 
-# variáveis de ambiente que sobrepõem o [paths] do config.ini (nwc_cfg.sh)
-CDCT_PATH_ENV = { "cappi_dir": "NWC_CAPPI_DIR",
-                  "database":  "NWC_DBASE_FILE",
-                  "log_dir":   "NWC_LOG_DIR" }
+# variáveis de ambiente que sobrepõem o [paths] do config.ini, na ordem de
+# precedência: a do nowcast (nwc_cfg.sh) e a da instalação (cls.env)
+CDCT_PATH_ENV = { "cappi_dir": ("NWC_CAPPI_DIR", "CLS_CAPPI_DIR"),
+                  "database":  ("NWC_DBASE_FILE", "CLS_DBASE_FILE"),
+                  "log_dir":   ("NWC_LOG_DIR",) }
 
 # valores aceitos em [interpolate]
 CT_INTERP_METHODS = ("flow", "linear")
@@ -366,13 +374,14 @@ def _read_convert(f_parser: configparser.ConfigParser) -> dict:
 # -------------------------------------------------------------------------------------
 def _get_path(f_parser: configparser.ConfigParser, fs_option: str) -> pathlib.Path:
     """
-    caminho do [paths]: a variável de ambiente de CDCT_PATH_ENV, se não
-    vazia, senão o config.ini
+    caminho do [paths]: a primeira variável de ambiente de CDCT_PATH_ENV
+    não vazia, senão o config.ini
     """
-    ls_from_environment = os.environ.get(CDCT_PATH_ENV[fs_option], "").strip()
+    for ls_variable in CDCT_PATH_ENV[fs_option]:
+        ls_from_environment = os.environ.get(ls_variable, "").strip()
 
-    if ls_from_environment:
-        return pathlib.Path(ls_from_environment)
+        if ls_from_environment:
+            return pathlib.Path(ls_from_environment)
 
     return pathlib.Path(f_parser.get("paths", fs_option))
 

@@ -14,6 +14,11 @@
 # - apps/nwcSequences.py: reconstrói a tabela sequences (janelas de 4
 #   entradas + 1 alvo).
 #
+# 2026.nov  mlabru  heartbeat NWC_INTERPOL_OK_FILE (cls_heartbeat) quando os dois
+#                   estágios saem com 0, conferido pelo nwc_check.sh, como no
+#                   21.mvol/25.oflow.  A falha da interpolação continua só
+#                   avisando (as sequências rodam), mas não grava heartbeat
+#
 # 2026.out  mlabru  - normalização com 21.mvol/25.oflow: corpo do topo em
 #                     funções de um passo (acquire_instance_lock,
 #                     run_interpolate, run_sequences) e main(), como o
@@ -70,7 +75,7 @@
 #
 # 2026.jun  mlabru  initial version (Linux/Bash)
 #
-# depends on: nwc_cfg.sh, nwc_common.sh, python3, flock,
+# depends on: nwc_cfg.sh, nwc_common.sh (cls_common.sh: cls_heartbeat), python3, flock,
 #             apps/nwcInterpolate.py, apps/nwcSequences.py (e as
 #             dependências destes: numPy, openCV)
 
@@ -151,11 +156,13 @@ run_sequences()
 #   1. raiz de execução, diretórios, lock de instância, rotação dos logs dos
 #      filhos, venv e PYTHONPATH;
 #   2. interpolação (nwcInterpolate.py) -- falha aqui só avisa;
-#   3. sequências (nwcSequences.py) -- falha aqui encerra com o mesmo rc.
+#   3. sequências (nwcSequences.py) -- falha aqui encerra com o mesmo rc;
+#   4. heartbeat de sucesso (NWC_INTERPOL_OK_FILE), só com os dois em 0.
 #
 main()
 {
     local li_rc=0
+    local li_rc_interp=0
 
     # raiz de execução (caminhos relativos do config.ini) e os diretórios de
     # log e de estado -- precisa ser a primeira ação (nwc_common.sh)
@@ -175,19 +182,25 @@ main()
 
     # 2. interpolação; uma falha (rc != 0 também quando algum slot falhou,
     #    registrado em processing_log e retentado) não impede as sequências
-    run_interpolate || li_rc=$?
+    run_interpolate || li_rc_interp=$?
 
-    if [ "${li_rc}" -ne 0 ]; then
-        log "[warn]: nwcInterpolate.py terminou com rc=${li_rc}; veja ${NWC_LOG_INTERP_APP} e ${NWC_LOG_INTERP_ERR}"
+    if [ "${li_rc_interp}" -ne 0 ]; then
+        log "[warn]: nwcInterpolate.py terminou com rc=${li_rc_interp}; veja ${NWC_LOG_INTERP_APP} e ${NWC_LOG_INTERP_ERR}"
     fi
 
     # 3. sequências
-    li_rc=0
     run_sequences || li_rc=$?
 
     if [ "${li_rc}" -ne 0 ]; then
         log "[error]: nwcSequences.py falhou (rc=${li_rc}); veja ${NWC_LOG_SEQ_APP} e ${NWC_LOG_SEQ_ERR}"
         exit "${li_rc}"
+    fi
+
+    # 4. heartbeat de sucesso (conferido pelo nwc_check.sh), só com os dois
+    #    estágios em 0: uma interpolação que falha em todo ciclo também
+    #    precisa alarmar, embora não impeça as sequências
+    if [ "${li_rc_interp}" -eq 0 ]; then
+        cls_heartbeat "${NWC_INTERPOL_OK_FILE}"
     fi
 
     log "[info]: nowcast interpolate concluído."
