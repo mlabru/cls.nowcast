@@ -27,6 +27,11 @@ volumes é a ingestão (um .mvol recebido); cappi_products é o que o nowcast
 fez com ele: um CAPPI por (volume, preset), observado (convertido do .mvol),
 interpolado ou previsto.  O nowcast não grava em volumes.
 
+2026.dez  mlabru  volume com volumes.status FAILED (.mvol ilegível, marcado
+                  pelo volScan do 21.mvol) fica fora da fila de conversão
+                  (volumes_to_convert) e da view cappi_pending: não gasta as
+                  tentativas, não adia a lacuna (pending_rows) e não a ocupa
+                  (sem produto FAILED), então o horário pode ser interpolado
 2026.nov  mlabru  DDL (CS_CREATE_*, _create_tables_and_indexes,
                   _add_sequences_preset_column) saiu para cls_common.dbase.schema,
                   dono único do esquema versionado; create_schema() só confere a
@@ -208,7 +213,7 @@ def pending_view_sql() -> str:
 SELECT v.radar, v.alcance, v.timestamp, v.fullpath
 FROM   volumes v
 WHERE  v.has_mvol = 1
-AND    v.status NOT IN ({CI_STATUS_INTERPOLATED}, {CI_STATUS_PREDICTED})
+AND    v.status NOT IN ({CI_STATUS_INTERPOLATED}, {CI_STATUS_PREDICTED}, {CI_STATUS_FAILED})
 AND    CASE v.alcance {ls_active_preset_case} END IS NOT NULL
 AND    NOT EXISTS (SELECT 1
                    FROM   cappi_products p
@@ -348,7 +353,8 @@ class SDatabase:
     def volumes_to_convert(self, fi_max_retries: int, fi_stale_after_s: int) -> list[dict]:
         """
         a fila de conversão, ordenada por timestamp: volumes observados (com
-        .mvol, alcance com preset ativo) cujo produto no preset ativo
+        .mvol legível -- o volScan marca volumes.status FAILED no ilegível --,
+        alcance com preset ativo) cujo produto no preset ativo
 
         - não existe, ou
         - é um sintético (o observado o substitui), ou
@@ -366,7 +372,8 @@ class SDatabase:
         llst_params = []
         llst_params += lt_preset_params                                # AS preset
         llst_params += lt_preset_params                                # JOIN p.preset
-        llst_params += [CI_STATUS_INTERPOLATED, CI_STATUS_PREDICTED]   # v.status NOT IN
+        llst_params += [CI_STATUS_INTERPOLATED, CI_STATUS_PREDICTED,   # v.status NOT IN
+                        CI_STATUS_FAILED]
         llst_params += lt_preset_params                                # IS NOT NULL
         llst_params += [CS_ORIGIN_OBSERVED]                            # p.origin !=
         llst_params += [CI_STATUS_FAILED, fi_max_retries]              # FAILED com sobra
@@ -381,7 +388,7 @@ class SDatabase:
                                                            AND p.timestamp = v.timestamp
                                                            AND p.preset    = {ls_case}
                                 WHERE  v.has_mvol = 1
-                                AND    v.status NOT IN (?, ?)
+                                AND    v.status NOT IN (?, ?, ?)
                                 AND    {ls_case} IS NOT NULL
                                 AND    (p.id IS NULL
                                         OR p.origin != ?

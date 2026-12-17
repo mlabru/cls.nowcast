@@ -8,6 +8,7 @@ testes do conversor .mvol -> CAPPI (cappi_products): fila, reserva, preset
 por alcance, -9999 e estatísticas, retry, PROCESSING preso, observado
 substituindo sintético, e o que nunca é tocado (volumes, .mvol, legado)
 
+2026.dez  mlabru  .mvol ilegível (volumes.status FAILED, do volScan) fora da fila
 2026.out  mlabru  tentativa contada na reserva (preso esgotado vira FAILED),
                   reserva perdida, worker morto, rc 3, atomic_write,
                   banco ocupado na reserva (rc 0, nada reservado)
@@ -195,6 +196,15 @@ class TestConverte:
         add_mvol(MI_TS, fi_alcance=150)
 
         assert (0, 0) == nc.convert_all()
+
+    def test_mvol_ilegivel_fora_da_fila(self, add_mvol, pyart_ok, query):
+        # o volScan marcou o .mvol ilegível (volumes.status FAILED): não é
+        # convertido nem gasta tentativa, e não ganha produto
+        add_mvol(MI_TS, fi_status=db.CI_STATUS_FAILED)
+
+        assert (0, 0) == nc.convert_all()
+        assert [] == _products(query)
+        assert [] == query("SELECT * FROM processing_log")
 
 # < falhas >───────────────────────────────────────────────────────────────────────────
 

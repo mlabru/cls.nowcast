@@ -7,6 +7,7 @@ test_database
 testes do nwc_database: transações, operações do nowcast e o esquema (só
 conferido aqui: a DDL é do cls_common.dbase.schema, migrado no deploy)
 
+2026.dez  mlabru  .mvol ilegível (volumes.status FAILED): não pendente nem ocupa
 2026.nov  mlabru  sem DDL própria: saem o contrato de DDL com o vol_dbase (há
                   um texto só, no cls_common.dbase.schema) e os testes de
                   "banco criado pelo 21.mvol"; entram estágio recusando banco
@@ -154,6 +155,23 @@ class TestOperacoes:
             llst = ldb.pending_rows()
 
         assert [1600, 2800, 5200] == sorted(ld["timestamp"] for ld in llst)
+
+    def test_mvol_ilegivel_nao_pendente_nem_ocupa(self, add_volume, mem_db):
+        # .mvol ilegível (volScan: volumes.status FAILED, sem produto): fora
+        # de cappi_pending (a lacuna não é adiada, a retenção não o espera) e
+        # de occupied_rows (o horário pode ser interpolado)
+        add_volume(1600, fi_status=db.CI_STATUS_NEW)
+        add_volume(2200, fi_status=db.CI_STATUS_NEW)
+        lconn = sqlite3.connect(mem_db)
+        lconn.execute("UPDATE volumes SET status = ? WHERE timestamp = 2200",
+                      (db.CI_STATUS_FAILED,))
+        lconn.commit()
+        lconn.close()
+
+        with db.transaction() as ldb:
+            assert [1600] == [ld["timestamp"] for ld in ldb.pending_rows()]
+            assert [] == ldb.occupied_rows()
+            assert [1600] == [ld["timestamp"] for ld in ldb.volumes_to_convert(3, 3600)]
 
     def test_log_em_iso_utc(self, mem_db, query):
         with db.transaction_write() as ldb:
